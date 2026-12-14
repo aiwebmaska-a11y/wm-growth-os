@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WM Growth OS — Step-by-Step Campaign Director</title>
+  <style>
+    :root {
+      --bg: #0c0914;
+      --panel: #141022;
+      --panel-2: #1c1630;
+      --panel-3: #241c3d;
+      --border: rgba(167, 139, 250, 0.22);
+      --border-strong: rgba(244, 63, 94, 0.45);
+      --text: #f5f3ff;
+      --muted: #a89fc7;
+      --purple: #8b5cf6;
+      --purple-dark: #6d28d9;
+      --red: #e11d48;
+      --red-bright: #f43f5e;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --brand-grad: linear-gradient(135deg, #7c3aed 0%, #e11d48 100%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 15% 0%, rgba(124, 58, 237, 0.18), transparent 60%),
+        radial-gradient(ellipse 65% 35% at 88% 0%, rgba(225, 29, 72, 0.14), transparent 55%);
+      color: var(--text);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 13, 31, 0.92);
+      position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--brand-grad);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; letter-spacing: -0.02em; color: #fff;
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.28);
+    }
+    .brand h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    }
+    .pill.green { color: #6ee7b7; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.14); }
+    .pill.amber { color: #fcd34d; border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.14); }
+    .pill.red { color: #fda4af; border-color: rgba(225,29,72,0.5); background: rgba(225,29,72,0.16); }
+    .pill.purple { color: #ddd6fe; border-color: rgba(139,92,246,0.45); background: rgba(139,92,246,0.18); }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input, textarea {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px;
+      width: 100%; transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+    }
+    textarea { min-height: 110px; font-family: ui-monospace, monospace; font-size: 12px; }
+    button { cursor: pointer; font-weight: 600; font-size: 13px; width: auto; }
+    button:hover { border-color: var(--purple); background: var(--panel-3); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--brand-grad); border: none; color: #fff;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
+    }
+    button.primary:hover { filter: brightness(1.08); background: var(--brand-grad); }
+    button.purple-btn {
+      background: rgba(139, 92, 246, 0.22); border-color: rgba(139, 92, 246, 0.55); color: #ede9fe;
+    }
+    button.good { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+    button.danger { background: rgba(225,29,72,0.16); border-color: rgba(225,29,72,0.45); color: #fda4af; }
+    button.sm { padding: 5px 10px; font-size: 12px; }
+
+    main { max-width: 1420px; margin: 0 auto; padding: 20px 24px 64px; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 24px; z-index: 50;
+      background: var(--panel-3); border: 1px solid var(--purple);
+      border-left: 4px solid var(--red-bright); color: var(--text);
+      padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      background: linear-gradient(180deg, rgba(28, 22, 48, 0.85), rgba(20, 16, 34, 0.95));
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      position: relative; overflow: hidden;
+    }
+    .kpi::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--brand-grad); opacity: 0.7;
+    }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #fff; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Two-tier clear navigation: 4-step primary workflow + 3 utility tabs */
+    .nav-shell {
+      display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 18px; padding: 14px; border-radius: 14px;
+      background: var(--panel); border: 1px solid var(--border);
+    }
+    .stepper {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px;
+    }
+    .step-tab {
+      display: flex; align-items: center; gap: 10px; text-align: left;
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .step-tab .num {
+      width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      background: rgba(139, 92, 246, 0.20); color: #ddd6fe;
+    }
+    .step-tab .meta { display: flex; flex-direction: column; line-height: 1.25; }
+    .step-tab .meta strong { font-size: 13px; color: var(--text); }
+    .step-tab .meta span { font-size: 11px; color: var(--muted); font-weight: 400; }
+    .step-tab.active {
+      border-color: var(--red-bright);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(225, 29, 72, 0.16));
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35);
+    }
+    .step-tab.active .num { background: var(--brand-grad); color: #fff; }
+
+    .tools-nav {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .tools-nav .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin-right: 4px; }
+    .tool-tab {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+    }
+    .tool-tab.active {
+      background: rgba(139, 92, 246, 0.25); border-color: var(--purple); color: #fff;
+    }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .panel h3 { margin: 12px 0 8px; font-size: 14px; color: #ddd6fe; }
+    .sub-box {
+      background: rgba(28, 22, 48, 0.55); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .sub-box-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: #c4b5fd; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 600; color: #e9d5ff; }
+    .field small { font-size: 11px; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 11px; padding: 14px;
+    }
+    .alert {
+      border-left: 3px solid var(--amber); background: rgba(245,158,11,0.09);
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 13px;
+    }
+    .alert.danger { border-left-color: var(--red-bright); background: rgba(225,29,72,0.12); }
+    .alert.good { border-left-color: var(--green); background: rgba(16,185,129,0.12); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .muted { color: var(--muted); }
+    pre {
+      background: #080610; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow: auto; font-size: 12px; max-height: 260px;
+    }
+    details summary { cursor: pointer; font-size: 12px; color: #c4b5fd; font-weight: 600; margin-top: 8px; }
+    .hidden { display: none; }
+    ul { margin: 6px 0; padding-left: 18px; }
+    li { margin-bottom: 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo-mark">WM</div>
+    <div>
+      <h1>WM Growth OS</h1>
+      <div class="muted" style="font-size:11px;">Director Co-Pilot &middot; Human Executes in Ads Manager</div>
+    </div>
+    <span id="cadencePill" class="pill purple">Cadence</span>
+  </div>
+  <div class="toolbar">
+    <button class="danger" onclick="resetWorkspace()" title="Clear all demo campaigns to start a fresh client with 0 history">Start Fresh (0 History)</button>
+    <button class="purple-btn" onclick="seedMintokredit()" title="Load sample Mintokredit IG, YouTube & LinkedIn data">Load Mintokredit Demo</button>
+    <button onclick="runEvaluate()">Re-Evaluate Today</button>
+    <a href="/api/export/actions.csv" download style="text-decoration:none;"><button type="button">Export Safe CSV</button></a>
+    <a href="/api/report/friday.md" download style="text-decoration:none;"><button type="button">Friday Brief (.md)</button></a>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" id="kpiStrip"></section>
+
+  <!-- Clear 4-Step Workflow Stepper + Secondary Tools -->
+  <nav class="nav-shell" aria-label="Primary Workflow">
+    <div class="stepper">
+      <button class="step-tab active" data-tab="roadmap" onclick="showTab('roadmap', this)">
+        <span class="num">1</span>
+        <span class="meta"><strong>Plan &amp; Targets</strong><span>Start here (0 history)</span></span>
+      </button>
+      <button class="step-tab" data-tab="creatives" onclick="showTab('creatives', this)">
+        <span class="num">2</span>
+        <span class="meta"><strong>Creatives &amp; Setup</strong><span>Hooks, policy lint &amp; setup</span></span>
+      </button>
+      <button class="step-tab" data-tab="checkin" onclick="showTab('checkin', this)">
+        <span class="num">3</span>
+        <span class="meta"><strong>Daily Check-In &amp; CSV</strong><span>Upload CSV or log today</span></span>
+      </button>
+      <button class="step-tab" data-tab="director" onclick="showTab('director', this)">
+        <span class="num">4</span>
+        <span class="meta"><strong>Today's Director Brief</strong><span>Scale, hold 48h, or pause</span></span>
+      </button>
+    </div>
+    <div class="tools-nav">
+      <span class="nav-label">Monitoring &amp; Intel:</span>
+      <button class="tool-tab" data-tab="campaigns" onclick="showTab('campaigns', this)">5. Campaigns &amp; Fatigue</button>
+      <button class="tool-tab" data-tab="intel" onclick="showTab('intel', this)">6. Competitor Spy &amp; Read-Only MCP</button>
+      <button class="tool-tab" data-tab="attribution" onclick="showTab('attribution', this)">7. CAPI, Disbursals &amp; Audit</button>
+    </div>
+  </nav>
+
+  <!-- TAB 1: PLAN & TARGETS (START HERE) -->
+  <section id="tab-roadmap">
+    <div class="panel">
+      <h2>
+        <span>Step 1: Client Goal, CPL &amp; Disbursal Planner</span>
+        <span id="realismBadge" class="pill purple">Checking Realism...</span>
+      </h2>
+      <p class="muted" style="margin-top:0;font-size:13px;">
+        Enter what the client wants at scale (<strong>Target Leads</strong> or <strong>Target Disbursals</strong> + <strong>Target CPL</strong>). Leave budgets blank to auto-calculate a safe ramp verified by Meta &amp; Google data.
+      </p>
+
+      <div class="sub-box">
+        <div class="sub-box-title">
+          <span>A. Client &amp; End Goals</span>
+          <span id="liveMathPreview" class="mono" style="color:#fda4af;">Live Estimate: —</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="rmBrand">Client / Brand Name</label>
+            <input id="rmBrand" value="Mintokredit" placeholder="e.g. Mintokredit" />
+            <small>Who this growth plan is for</small>
+          </div>
+          <div class="field">
+            <label for="rmNiche">Product / Niche</label>
+            <input id="rmNiche" value="Personal Loans" placeholder="e.g. Personal Loans" />
+            <small>Sets compliance &amp; benchmark rules</small>
+          </div>
+          <div class="field">
+            <label for="rmLeads">Target Monthly Leads</label>
+            <input id="rmLeads" type="number" value="20000" oninput="updateLiveMath()" />
+            <small>Total leads desired per month at scale</small>
+          </div>
+          <div class="field">
+            <label for="rmCpl">Target CPL (₹ per Lead)</label>
+            <input id="rmCpl" type="number" value="45" oninput="updateLiveMath()" />
+            <small>Target cost per lead (auto-computes budget)</small>
+          </div>
+          <div class="field">
+            <label for="rmDisbursals">Target Monthly Disbursals / Sales (Optional)</label>
+            <input id="rmDisbursals" type="number" value="" placeholder="Optional, e.g. 420" oninput="updateLiveMath()" />
+            <small>If filled, back-calculates required leads</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-box-title"><span>B. Funnel Conversion Rates &amp; Optional Budget Overrides</span></div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="rmQualRate">Expected Qualified Lead %</label>
+            <input id="rmQualRate" type="number" value="35" oninput="updateLiveMath()" />
+            <small>% meeting salary / city / ICP bar</small>
+          </div>
+          <div class="field">
+            <label for="rmDisbRate">Qualified-to-Disbursal %</label>
+            <input id="rmDisbRate" type="number" value="6" oninput="updateLiveMath()" />
+            <small>% of qualified leads that close/disburse</small>
+          </div>
+          <div class="field">
+            <label for="rmStart">Start Monthly Budget (Optional ₹)</label>
+            <input id="rmStart" type="number" value="" placeholder="Auto (15% safe start)" />
+            <small>Leave blank to auto-calculate safe start</small>
+          </div>
+          <div class="field">
+            <label for="rmTarget">Target Monthly Budget (Optional ₹)</label>
+            <input id="rmTarget" type="number" value="" placeholder="Auto (Leads × Target CPL)" />
+            <small>Leave blank to calculate from Leads × CPL</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" onclick="updateRoadmap()">1. Calculate Accurate Client Plan</button>
+        <button class="good" onclick="createCampaignFromPlan()">2. Create 0-History Campaign &amp; Go to Step 2 &rarr;</button>
+        <span id="planSaveMsg" class="muted" style="font-size:12px;"></span>
+      </div>
+
+      <div class="kpis" id="roadmapKpis"></div>
+      <div id="roadmapWarnings"></div>
+      <div class="card-grid" id="roadmapStages"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Simple Campaigns Playbook (Reel Views, Awareness, Engagement)</h2>
+        <div id="simplePlaybooks"></div>
+      </div>
+      <div class="panel">
+        <h2>Meta &amp; Google Verification + India Fintech Compliance Rules</h2>
+        <ul id="complianceRules"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CREATIVES & SETUP -->
+  <section id="tab-creatives" class="hidden">
+    <div class="panel">
+      <h2>
+        <span>Step 2A: Pre-Flight Ad Copy Compliance Linter (Check Before Filming)</span>
+        <span id="diversityBadge" class="pill purple">Checking...</span>
+      </h2>
+      <div id="diversityAdvice" class="muted" style="font-size:13px;margin-bottom:10px;"></div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="lintInput">Paste Your Ad Hook, Script, or Primary Text</label>
+          <input id="lintInput" value="Need cash urgently? Get guaranteed approval payday loan in 7 days!" />
+          <small>Catches banned Meta India personal-loan phrases, missing APR, and &lt;90-day tenure traps</small>
+        </div>
+      </div>
+      <button class="primary" onclick="runLintCopy()">Check RBI &amp; Meta Policy Compliance</button>
+      <div id="lintOut" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Step 2B: What Creatives To Make (From Content Intel)</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="ciRunSelect">Select Niche Research Run</label>
+            <select id="ciRunSelect"></select>
+          </div>
+          <div class="field">
+            <label for="ciPlatform">Target Ad Channel</label>
+            <select id="ciPlatform">
+              <option value="meta">Meta (Instagram + Facebook)</option>
+              <option value="google">YouTube / Google Demand Gen</option>
+              <option value="linkedin">LinkedIn Ads</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ciGoal">Campaign Objective</label>
+            <select id="ciGoal">
+              <option value="leads">Leads (Form / Website)</option>
+              <option value="awareness">Awareness / Reel Views</option>
+              <option value="engagement">Engagement / Social Proof</option>
+              <option value="traffic">Traffic / Link Clicks</option>
+              <option value="revenue">Revenue / Purchases</option>
+            </select>
+          </div>
+        </div>
+        <button class="primary" onclick="importCreatives()" style="margin-bottom:12px;">Generate Multi-Format Creative Briefs</button>
+        <div class="card-grid" id="creativesGrid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Step 2C: Exact Ads Manager Setup Sheet (For Beginners)</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="bpNiche">Client Offer / Niche</label>
+            <input id="bpNiche" value="Personal Loans (Mintokredit)" />
+          </div>
+          <div class="field">
+            <label for="bpBudget">Starting Daily Budget (₹)</label>
+            <input id="bpBudget" type="number" value="5000" />
+          </div>
+          <div class="field">
+            <label for="bpPlatform">Channel to Launch</label>
+            <select id="bpPlatform">
+              <option value="meta">Meta (Instagram + Facebook)</option>
+              <option value="google">YouTube / Google Demand Gen</option>
+              <option value="linkedin">LinkedIn Ads</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bpGoal">Campaign Goal</label>
+            <select id="bpGoal">
+              <option value="leads">Leads</option>
+              <option value="awareness">Awareness</option>
+              <option value="engagement">Engagement</option>
+            </select>
+          </div>
+        </div>
+        <button class="primary" onclick="buildBlueprint()">Generate Exact Ads Manager Setup</button>
+        <div id="blueprintOut" style="margin-top:12px;" class="muted">Click "Generate Exact Ads Manager Setup" to see human-readable buttons, budget splits &amp; tracking steps.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DAILY CHECK-IN & CSV -->
+  <section id="tab-checkin" class="hidden">
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Step 3A: Quick 15-Second Daily Check-In (Manual Entry)</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="mcId">Campaign ID (Short Key)</label>
+            <input id="mcId" value="ig_mintokredit_cbo_scale" />
+            <small>Matches existing campaign or creates new</small>
+          </div>
+          <div class="field">
+            <label for="mcName">Campaign Display Name</label>
+            <input id="mcName" value="IG | CBO Scaling | Mintokredit" />
+          </div>
+          <div class="field">
+            <label for="mcPlatform">Ad Platform</label>
+            <select id="mcPlatform">
+              <option value="meta">Meta (Instagram + Facebook)</option>
+              <option value="google">YouTube / Google Ads</option>
+              <option value="linkedin">LinkedIn Ads</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mcGoal">Campaign Goal</label>
+            <select id="mcGoal">
+              <option value="leads">Leads</option>
+              <option value="awareness">Awareness / Reel Views</option>
+              <option value="engagement">Engagement</option>
+              <option value="traffic">Traffic / CTR</option>
+              <option value="revenue">Revenue / ROAS</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mcBudget">Current Daily Budget (₹)</label>
+            <input id="mcBudget" type="number" value="4500" />
+          </div>
+          <div class="field">
+            <label for="mcTargetCpa">Target CPL (₹)</label>
+            <input id="mcTargetCpa" type="number" value="52" />
+          </div>
+          <div class="field">
+            <label for="mcSpend">Amount Spent Today (₹)</label>
+            <input id="mcSpend" type="number" value="4400" />
+          </div>
+          <div class="field">
+            <label for="mcImpr">Impressions</label>
+            <input id="mcImpr" type="number" value="45000" />
+          </div>
+          <div class="field">
+            <label for="mcClicks">Link Clicks</label>
+            <input id="mcClicks" type="number" value="720" />
+          </div>
+          <div class="field">
+            <label for="mcV3s">3-Second Video Plays</label>
+            <input id="mcV3s" type="number" value="14500" />
+          </div>
+          <div class="field">
+            <label for="mcLeads">Total Leads Today</label>
+            <input id="mcLeads" type="number" value="105" />
+          </div>
+          <div class="field">
+            <label for="mcQLeads">Qualified Leads Today (from CRM)</label>
+            <input id="mcQLeads" type="number" value="42" />
+          </div>
+        </div>
+        <button class="primary" onclick="submitManualCheckin()">Save Check-In &amp; Go to Director Brief</button>
+        <div id="checkinMsg" class="muted" style="margin-top:8px;font-size:12px;"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Step 3B: Upload or Paste Ads Manager CSV Export</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="csvPlatform">Which Platform Exported This CSV?</label>
+            <select id="csvPlatform">
+              <option value="meta">Meta (Instagram + Facebook CSV)</option>
+              <option value="google">Google / YouTube CSV</option>
+              <option value="linkedin">LinkedIn CSV</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="csvGoal">Campaign Goal</label>
+            <select id="csvGoal">
+              <option value="leads">Leads</option>
+              <option value="awareness">Awareness</option>
+              <option value="engagement">Engagement</option>
+              <option value="traffic">Traffic</option>
+              <option value="revenue">Revenue</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="csvTargetCpl">Target CPL (₹)</label>
+            <input id="csvTargetCpl" type="number" value="55" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label for="csvFileInput">Upload .CSV File (or paste rows below)</label>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" onchange="loadCsvFile(this)" />
+          <small>Export daily breakdown from Meta, Google, or LinkedIn Ads Manager</small>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label for="csvText">CSV Rows Preview / Paste Box</label>
+          <textarea id="csvText" placeholder="Campaign name,Day,Amount spent,Impressions,Reach,Link clicks,3-second video plays,Leads&#10;IG | Test Hook C,2026-12-10,1200,15000,12000,260,5100,28"></textarea>
+        </div>
+        <button class="primary" onclick="submitCsvImport()">Import CSV &amp; Go to Director Brief</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: TODAY'S DIRECTOR BRIEF -->
+  <section id="tab-director" class="hidden">
+    <div class="panel" id="operatingCheckPanel">
+      <h2>
+        <span>Step 4: 1-Minute Operating Check &amp; Creative Capacity</span>
+        <span id="opCallBadge" class="pill purple">HOLD</span>
+      </h2>
+      <div id="opCheckBody" class="muted" style="font-size:13px;">Loading diagnostic...</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>
+          <span>DO THIS IN ADS MANAGER TODAY</span>
+          <span class="pill green" id="doNowCount">0 actions</span>
+        </h2>
+        <div id="doNowList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>
+          <span>DO NOT TOUCH (COOLDOWN / LEARNING GUARD)</span>
+          <span class="pill amber" id="holdCount">0 protected</span>
+        </h2>
+        <div id="holdList"></div>
+
+        <h3 style="margin-top:18px;">CREATIVES TO REFRESH / MAKE</h3>
+        <div id="fatigueList"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>
+        <span>Full Action Ledger &amp; Rollback History</span>
+        <span class="muted mono" id="guardrailSummary"></span>
+      </h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Campaign &amp; Channel</th>
+              <th>Directive</th>
+              <th>Confidence</th>
+              <th>Budget Instruction</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="proposalsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: CAMPAIGN MATRIX -->
+  <section id="tab-campaigns" class="hidden">
+    <div class="panel">
+      <h2>All Active Campaigns (3d vs 7d Performance &amp; Creative Fatigue)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Goal / Role</th>
+              <th>Daily Budget</th>
+              <th>7d Spend / Leads / Qual</th>
+              <th>3d vs 7d CPL &amp; CTR</th>
+              <th>Fatigue Score</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="campaignsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: COMPETITOR SPY & READ-ONLY MCP -->
+  <section id="tab-intel" class="hidden">
+    <div class="grid-2">
+      <div class="panel">
+        <h2>
+          <span>Competitor Ad Library Radar (Meta Ad Library Scraper)</span>
+          <span class="pill purple">Zero API Key</span>
+        </h2>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="compQuery">Search Keyword or Competitor Brand</label>
+            <input id="compQuery" value="personal loan india" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="primary" onclick="fetchCompetitorAds('live')">Scrape Live (:8000)</button>
+          <button class="purple-btn" onclick="fetchCompetitorAds('seed')">Load Indian NBFC Winners</button>
+        </div>
+        <div id="compMsg" class="muted" style="font-size:12px;margin-bottom:8px;"></div>
+        <div class="card-grid" id="competitorsGrid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Read-Only MCP Sync (Verified Meta &amp; Google Telemetry)</h2>
+        <div id="mcpStatusBox" class="card-grid" style="margin-bottom:12px;"></div>
+        <details style="margin-bottom:12px;">
+          <summary>View Ready-to-Use Read-Only mcpServers Config (For Antigravity / Cursor)</summary>
+          <pre id="mcpConfigOut"></pre>
+        </details>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label for="mcpSource">MCP Data Source</label>
+            <select id="mcpSource">
+              <option value="google">google-ads-mcp (GAQL search rows)</option>
+              <option value="meta">meta-ads-mcp (get_insights rows)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="mcpJsonInput">Paste Read-Only JSON Output Here</label>
+          <textarea id="mcpJsonInput" placeholder='[{"campaign":{"id":"yt_1","name":"YouTube | Demand Gen Shorts"},"segments":{"date":"2026-12-10"},"metrics":{"cost_micros":3200000000,"impressions":29000,"clicks":350,"conversions":58}}]'></textarea>
+        </div>
+        <button class="primary" onclick="syncMcpJson()">Sync Read-Only JSON &rarr; Director Brief</button>
+        <div id="mcpSyncMsg" class="muted" style="font-size:12px;margin-top:6px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: CAPI, DISBURSALS & AUDIT -->
+  <section id="tab-attribution" class="hidden">
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Lead Quality Scoring &amp; CAPI for CRM Simulator</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="whEmail">Lead Email</label>
+            <input id="whEmail" value="salaried.pro@tcs.com" />
+          </div>
+          <div class="field">
+            <label for="whPhone">Lead Phone</label>
+            <input id="whPhone" value="+919876543210" />
+          </div>
+          <div class="field">
+            <label for="whLeadId">Meta Lead ID (15–17 digits)</label>
+            <input id="whLeadId" value="448912345678901" />
+          </div>
+          <div class="field">
+            <label for="whTier">Lead Quality / Income Tier</label>
+            <select id="whTier">
+              <option value="high">Salary &ge; ₹50k/mo (High Quality)</option>
+              <option value="mid">Salary ₹25k–50k/mo (Mid)</option>
+              <option value="low">Unqualified / Student</option>
+            </select>
+          </div>
+        </div>
+        <button class="primary" onclick="testLeadWebhook()">Send CAPI Qualified Lead / Disbursal Event</button>
+        <div id="capiOut" style="margin-top:12px;" class="muted">Submit a test lead to see Lead Quality Score, VBB Value &amp; CAPI dispatch summary.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Meta View-Inflation &amp; MER Overclaim Audit</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="au1dView">Meta 1-Day View Conversions</label>
+            <input id="au1dView" type="number" value="45" />
+          </div>
+          <div class="field">
+            <label for="au7dClick">Meta 7-Day Click Conversions</label>
+            <input id="au7dClick" type="number" value="75" />
+          </div>
+          <div class="field">
+            <label for="auSpend">Total Ad Spend (₹)</label>
+            <input id="auSpend" type="number" value="100000" />
+          </div>
+          <div class="field">
+            <label for="auPlatRev">Platform-Claimed Revenue (₹)</label>
+            <input id="auPlatRev" type="number" value="420000" />
+          </div>
+          <div class="field">
+            <label for="auBizRev">Actual Bank/CRM Revenue (₹)</label>
+            <input id="auBizRev" type="number" value="310000" />
+          </div>
+        </div>
+        <button class="primary sm" onclick="runAttributionAudit()" style="margin-bottom:12px;">Check Inflation &amp; MER</button>
+        <div id="auditCheckOut" style="margin-bottom:12px;"></div>
+        <table>
+          <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Details</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+let STATE = null;
+let toastTimer = null;
+
+function notify(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+}
+
+function fmt(n, d=0) {
+  if (n === null || n === undefined) return "—";
+  return Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll("main > section[id^='tab-']").forEach(el => el.classList.add("hidden"));
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  document.querySelectorAll(".step-tab, .tool-tab").forEach(b => b.classList.remove("active"));
+  if (btn) {
+    btn.classList.add("active");
+  } else {
+    const match = document.querySelector(`[data-tab="${name}"]`);
+    if (match) match.classList.add("active");
+  }
+}
+
+function updateLiveMath() {
+  const leadsInput = Number(document.getElementById("rmLeads").value || 0);
+  const disb = Number(document.getElementById("rmDisbursals").value || 0);
+  const cpl = Number(document.getElementById("rmCpl").value || 0);
+  const qRate = Math.max(1, Number(document.getElementById("rmQualRate").value || 35)) / 100.0;
+  const dRate = Math.max(0.5, Number(document.getElementById("rmDisbRate").value || 6)) / 100.0;
+  const effLeads = disb > 0 ? Math.ceil(disb / (qRate * dRate)) : leadsInput;
+  const estBudget = effLeads * cpl;
+  document.getElementById("liveMathPreview").textContent = estBudget > 0
+    ? `Live Estimate: ${fmt(effLeads)} leads × ₹${fmt(cpl)} = ₹${fmt(estBudget)}/mo`
+    : "Enter Target Leads & CPL";
+}
+
+async function api(url, method="GET", body=null) {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : null
+  });
+  return res.json();
+}
+
+async function refresh() {
+  STATE = await api("/api/overview");
+  render();
+  updateLiveMath();
+}
+
+function render() {
+  const s = STATE.summary;
+  const cfg = STATE.config;
+  const cur = cfg.currency;
+  const dir = STATE.director || { do_now: [], do_not_touch: [], make_creatives: [] };
+  const hs = STATE.health_score || {};
+  const cad = STATE.weekly_cadence || {};
+
+  document.getElementById("cadencePill").textContent = cad.today ? `${cad.today}: ${(cad.todays_cadence_focus || "").split("—")[0].trim()}` : "Cadence";
+  document.getElementById("guardrailSummary").textContent =
+    `Max Step +${(cfg.guardrails.max_scale_step_pct*100).toFixed(0)}% | Cooldown ${cfg.guardrails.scale_cooldown_hours}h | Daily Cap ${cur} ${fmt(cfg.guardrails.max_daily_account_spend)}`;
+
+  const hsDisplay = hs.health_score !== null && hs.health_score !== undefined
+    ? `${fmt(hs.health_score, 1)}/100`
+    : "Pending Data";
+
+  document.getElementById("kpiStrip").innerHTML = `
+    <div class="kpi"><div class="label">Account Health</div><div class="val">${hsDisplay}</div><div class="sub">Coverage: ${fmt(hs.evidence_coverage_pct, 0)}% (${hs.coverage_status || "n/a"})</div></div>
+    <div class="kpi"><div class="label">Active Daily Budget</div><div class="val">${cur} ${fmt(s.active_daily_budget)}</div><div class="sub">${s.active_entities}/${s.total_entities} campaigns active</div></div>
+    <div class="kpi"><div class="label">7d Spend</div><div class="val">${cur} ${fmt(s.spend_7d)}</div><div class="sub">All channels</div></div>
+    <div class="kpi"><div class="label">7d Leads (Qualified)</div><div class="val">${fmt(s.leads_7d)} <span class="muted" style="font-size:14px">(${fmt(s.qualified_leads_7d)} qual)</span></div><div class="sub">Blended CPL: ${s.blended_cpl_7d ? cur + " " + fmt(s.blended_cpl_7d, 1) : "—"}</div></div>
+    <div class="kpi"><div class="label">Today's Actions</div><div class="val">${dir.do_now.length + dir.make_creatives.length}</div><div class="sub">${dir.do_not_touch.length} held by cooldown</div></div>
+  `;
+
+  // Operating Check
+  const op = STATE.operating_check || {};
+  const opBadge = document.getElementById("opCallBadge");
+  const opColor = op.call === "INVESTIGATE" ? "red" : (op.call === "FIX" ? "amber" : (op.call === "TEST" ? "purple" : "green"));
+  opBadge.textContent = `${op.call || "HOLD"}`;
+  opBadge.className = "pill " + opColor;
+  const cap = op.ad_count_capacity || {};
+  document.getElementById("opCheckBody").innerHTML = `
+    <div style="margin-bottom:6px;color:var(--text);"><strong>Verdict:</strong> ${op.reason || ""}</div>
+    <div class="mono" style="margin-bottom:8px;">Ad-Count Ceiling: max <strong>${cap.ad_count_ceiling || 0}</strong> active ads (recommended <strong>${cap.recommended_active_ads || 0}</strong>) | Monthly Test Capacity: <strong>${cap.monthly_test_slots || 0}</strong> concepts &rarr; ~<strong>${cap.expected_monthly_winners || 0}</strong> winners</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+      <div><strong>Facts:</strong><ul>${(op.facts||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>
+      <div><strong>Hypotheses:</strong><ul>${(op.hypotheses||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>
+      <div><strong>Missing Data:</strong><ul>${(op.missing_data||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>
+    </div>
+  `;
+
+  // Director Do Now
+  document.getElementById("doNowCount").textContent = `${dir.do_now.length} actions`;
+  document.getElementById("doNowList").innerHTML = dir.do_now.map(item => `
+    <div class="card" style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="pill ${item.priority === 'URGENT' ? 'red' : 'green'}">${item.priority} &middot; ${item.platform}</span>
+        <span class="mono muted">Conf ${(item.confidence*100).toFixed(0)}%</span>
+      </div>
+      <strong>${item.entity_name}</strong>
+      <div style="margin:6px 0;color:#ddd6fe;font-weight:600;">&rarr; ${item.instruction}</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px;">${item.why}</div>
+      <button class="good sm" onclick="approveProp('${item.proposal_id}')">I Applied This in Ads Manager</button>
+      <button class="danger sm" onclick="rejectProp('${item.proposal_id}')">Skip</button>
+    </div>
+  `).join("") || `<div class="muted">No budget changes needed yet. Enter a plan in Tab 1, launch your ads, and log daily numbers in Tab 3.</div>`;
+
+  // Hold / Cooldown
+  document.getElementById("holdCount").textContent = `${dir.do_not_touch.length} protected`;
+  document.getElementById("holdList").innerHTML = dir.do_not_touch.map(item => `
+    <div class="card" style="margin-bottom:8px;">
+      <span class="pill ${item.cooldown_blocked ? 'amber' : ''}">${item.platform}</span>
+      <strong style="margin-left:6px;">${item.entity_name}</strong>
+      <div style="margin-top:4px;font-size:13px;">${item.instruction}</div>
+      <div class="muted" style="font-size:12px;margin-top:2px;">${item.why}</div>
+    </div>
+  `).join("") || `<div class="muted">No campaigns currently in cooldown.</div>`;
+
+  // Fatigue
+  document.getElementById("fatigueList").innerHTML = dir.make_creatives.map(item => `
+    <div class="card" style="margin-bottom:8px;border-color:rgba(245,158,11,0.45);">
+      <span class="pill amber">${item.platform} &middot; FATIGUE</span>
+      <strong style="margin-left:6px;">${item.entity_name}</strong>
+      <div style="margin-top:4px;font-size:13px;">&rarr; ${item.instruction}</div>
+      <div class="muted" style="font-size:12px;margin-top:2px;">${item.why}</div>
+      <div style="margin-top:8px;"><button class="sm" onclick="approveProp('${item.proposal_id}')">Acknowledge &amp; Mark Queued</button></div>
+    </div>
+  `).join("") || `<div class="muted">No creative fatigue detected right now.</div>`;
+
+  // Proposals Table
+  document.getElementById("proposalsBody").innerHTML = STATE.proposals.map(p => {
+    let controls = "—";
+    if (p.status === "pending" && p.action !== "hold") {
+      controls = `<button class="good sm" onclick="approveProp('${p.id}')">Mark Applied</button> <button class="danger sm" onclick="rejectProp('${p.id}')">Skip</button>`;
+    } else if (p.status === "executed" && p.rollback_snapshot && Object.keys(p.rollback_snapshot).length) {
+      controls = `<button class="danger sm" onclick="rollbackProp('${p.id}')">Undo / Rollback</button>`;
+    }
+    return `<tr>
+      <td><strong>${p.entity_name}</strong><div class="muted mono">${p.platform.toUpperCase()} &middot; ${p.goal}</div></td>
+      <td><span class="pill purple">${p.action.toUpperCase()}</span></td>
+      <td class="mono">${(p.confidence*100).toFixed(0)}%</td>
+      <td class="mono">${cur} ${fmt(p.current_budget)} &rarr; ${cur} ${fmt(p.proposed_budget)}</td>
+      <td style="max-width:380px">${p.reason}</td>
+      <td><span class="pill">${p.status}</span></td>
+      <td>${controls}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">No proposals yet.</td></tr>`;
+
+  // Roadmap
+  renderRoadmap(STATE.roadmap);
+
+  // Campaigns
+  document.getElementById("campaignsBody").innerHTML = STATE.entities.map(e => {
+    const fClass = e.fatigue.status === "fatigued" ? "red" : (e.fatigue.status === "early_warning" ? "amber" : "green");
+    return `<tr>
+      <td><strong>${e.name}</strong><div class="muted mono">${e.platform.toUpperCase()} &middot; ${e.id}</div></td>
+      <td><span class="pill purple">${e.goal}</span> <span class="pill">${e.role}</span></td>
+      <td class="mono">${cur} ${fmt(e.daily_budget)}</td>
+      <td class="mono">${cur} ${fmt(e.m7.spend)} / ${e.m7.leads} / ${e.m7.qualified_leads}</td>
+      <td class="mono">3d CPL: ${fmt(e.m3.cpl,1)} | 7d CPL: ${fmt(e.m7.cpl,1)}<br>CTR: ${(e.m3.ctr*100).toFixed(2)}%</td>
+      <td><span class="pill ${fClass}">${e.fatigue.status} (${e.fatigue.fatigue_score})</span><div class="muted mono">Freq: ${e.fatigue.frequency_3d}</div></td>
+      <td><span class="pill">${e.status}</span></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">No active campaigns yet. Create one in Tab 1 (Plan &amp; Targets) or load the Mintokredit demo.</td></tr>`;
+
+  // Creatives & Diversity
+  const div = STATE.creative_diversity || {};
+  const dbadge = document.getElementById("diversityBadge");
+  dbadge.textContent = div.andromeda_diverse
+    ? `Andromeda Diverse (${(div.distinct_formats || []).length} formats, ${(div.distinct_angles || []).length} angles)`
+    : `Needs More Format Diversity (${(div.distinct_formats || []).length} formats)`;
+  dbadge.className = "pill " + (div.andromeda_diverse ? "green" : "amber");
+  document.getElementById("diversityAdvice").textContent = div.advice || "";
+
+  const runs = cfg.content_intel_runs || [];
+  document.getElementById("ciRunSelect").innerHTML = runs.map(r => `<option value="${r}">${r}</option>`).join("");
+  document.getElementById("creativesGrid").innerHTML = STATE.creatives.map(c => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span class="pill purple">${c.platform.toUpperCase()} &middot; ${c.format}</span>
+        <span class="pill ${c.status === 'ready' ? 'green' : 'red'}">${c.status}</span>
+      </div>
+      <strong>${c.name}</strong>
+      <div style="margin-top:6px;font-size:12px"><strong>Hook (0–3s):</strong> ${c.hook}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px"><strong>Angle:</strong> ${c.angle}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px"><strong>CTA:</strong> ${c.cta}</div>
+    </div>
+  `).join("") || `<div class="muted">Select a Content Intel run above and click "Generate Multi-Format Creative Briefs".</div>`;
+
+  // Audit
+  document.getElementById("auditBody").innerHTML = STATE.audit.slice(0, 20).map(a => `
+    <tr>
+      <td class="mono muted">${a.timestamp.slice(0, 19)}</td>
+      <td><span class="pill">${a.actor}</span></td>
+      <td class="mono">${a.event_type}</td>
+      <td class="mono" style="max-width:340px;word-break:break-word">${JSON.stringify(a.details)}</td>
+    </tr>
+  `).join("");
+
+  // Competitor Ads & MCP
+  document.getElementById("competitorsGrid").innerHTML = (STATE.competitor_ads || []).map(ad => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span class="pill ${ad.compliance_passed ? 'green' : 'amber'}">${ad.days_running}d active &middot; Score ${ad.winner_signal_score}</span>
+        <span class="pill">${ad.format.toUpperCase()}</span>
+      </div>
+      <strong>${ad.advertiser_name}</strong>
+      <div style="margin-top:6px;font-size:12px;"><strong>Hook:</strong> ${ad.hook_headline}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px;">${ad.body_text.slice(0, 140)}...</div>
+      <div style="margin-top:8px;">
+        <button class="good sm" onclick="adaptCompetitor('${ad.id}')">Adapt Winner for Client</button>
+      </div>
+    </div>
+  `).join("") || `<div class="muted">Click "Load Indian NBFC Winners" or run facebook-ad-library-scraper on :8000.</div>`;
+
+  const mcpEnv = (STATE.mcp_environment || {}).connectors || {};
+  document.getElementById("mcpStatusBox").innerHTML = Object.entries(mcpEnv).map(([k, v]) => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <strong>${k}</strong>
+        <span class="pill ${v.repo_present ? 'green' : 'red'}">${v.repo_present ? 'Cloned' : 'Missing'}</span>
+      </div>
+      <div class="muted mono" style="font-size:11px;">${v.mode}</div>
+      <div class="muted mono" style="font-size:11px;margin-top:4px;">Creds: ${v.credentials_configured !== undefined ? v.credentials_configured : 'No key needed'}</div>
+    </div>
+  `).join("");
+  document.getElementById("mcpConfigOut").textContent = JSON.stringify(STATE.readonly_mcp_config || {}, null, 2);
+}
+
+function renderRoadmap(rm) {
+  if (!rm) return;
+  const u = rm.unit_economics;
+  const cur = rm.currency;
+  const badge = document.getElementById("realismBadge");
+  const st = rm.realism_status || "realistic";
+  badge.textContent = st === "unrealistic_risk" ? "UNREALISTIC TARGET RISK" : (st === "aggressive" ? "AGGRESSIVE (VERIFY IN STAGE 1)" : "REALISTIC TARGET");
+  badge.className = "pill " + (st === "unrealistic_risk" ? "red" : (st === "aggressive" ? "amber" : "green"));
+
+  document.getElementById("roadmapKpis").innerHTML = `
+    <div class="kpi"><div class="label">Safe Start &rarr; Target Daily</div><div class="val">${cur} ${fmt(u.start_daily_budget)} &rarr; ${fmt(u.target_daily_budget)}</div><div class="sub">${fmt(u.start_monthly_budget)} &rarr; ${fmt(u.target_monthly_budget)}/mo</div></div>
+    <div class="kpi"><div class="label">Required Monthly Leads</div><div class="val">${fmt(u.target_monthly_leads)}/mo</div><div class="sub">${fmt(u.required_daily_leads)} leads/day at scale</div></div>
+    <div class="kpi"><div class="label">Required Blended CPL</div><div class="val">${cur} ${fmt(u.required_blended_cpl, 1)}</div><div class="sub">Qualified CPL: ${cur} ${fmt(u.expected_cost_per_qualified_lead, 0)}</div></div>
+    <div class="kpi"><div class="label">Disbursals / Sales Target</div><div class="val">${fmt(u.expected_disbursals)}/mo</div><div class="sub">Cost / Disbursal: ${cur} ${fmt(u.expected_cost_per_disbursal)}</div></div>
+  `;
+  const wClass = st === "unrealistic_risk" ? "danger" : "";
+  document.getElementById("roadmapWarnings").innerHTML = (rm.warnings || []).map(w => `<div class="alert ${wClass}">${w}</div>`).join("");
+  document.getElementById("roadmapStages").innerHTML = (rm.stages || []).map(stObj => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="pill purple">Stage ${stObj.stage}</span>
+        <span class="mono">${cur} ${fmt(stObj.daily_budget)}/day</span>
+      </div>
+      <h3 style="margin:8px 0 4px;">${stObj.name}</h3>
+      <div class="muted mono" style="margin-bottom:6px;">${stObj.monthly_budget_range}</div>
+      <div style="margin-bottom:6px;">${stObj.channels.map(c => `<span class="pill red" style="margin-right:4px;">${c}</span>`).join("")}</div>
+      <ul>${stObj.structure.map(line => `<li>${line}</li>`).join("")}</ul>
+      <div style="margin-top:8px;font-size:12px;color:#6ee7b7;"><strong>Data-Verified Gate:</strong> ${stObj.gate_to_next_stage}</div>
+    </div>
+  `).join("");
+
+  const sp = rm.simple_campaign_playbooks || {};
+  document.getElementById("simplePlaybooks").innerHTML = Object.entries(sp).map(([k, v]) => `
+    <div class="card" style="margin-bottom:10px;">
+      <strong>${k.replaceAll("_", " ").toUpperCase()}</strong>
+      <ul>
+        <li><strong>Setup:</strong> ${v.setup}</li>
+        <li><strong>When to Scale:</strong> ${v.when_to_scale}</li>
+        <li><strong>When NOT to Scale:</strong> ${v.when_not_to_scale}</li>
+      </ul>
+    </div>
+  `).join("");
+  document.getElementById("complianceRules").innerHTML = (rm.compliance_and_quality_rules || []).map(r => `<li>${r}</li>`).join("");
+}
+
+async function resetWorkspace() {
+  await api("/api/workspace/reset", "POST", {});
+  document.getElementById("rmBrand").value = "";
+  document.getElementById("rmNiche").value = "";
+  document.getElementById("rmStart").value = "";
+  document.getElementById("rmTarget").value = "";
+  document.getElementById("rmDisbursals").value = "";
+  await refresh();
+  showTab("roadmap");
+  notify("Workspace cleared — ready for a fresh 0-history client.");
+}
+
+async function seedMintokredit() {
+  await api("/api/seed-mintokredit", "POST", {});
+  await refresh();
+  notify("Loaded Mintokredit IG -> YouTube -> LinkedIn demo.");
+}
+
+async function runEvaluate() {
+  await api("/api/evaluate", "POST", {});
+  await refresh();
+  notify("Evaluated all active campaigns.");
+}
+
+async function approveProp(id) { await api(`/api/proposals/${id}/approve`, "POST", {}); await refresh(); notify("Marked as applied — 48h cooldown started."); }
+async function rejectProp(id) { await api(`/api/proposals/${id}/reject`, "POST", {}); await refresh(); notify("Skipped directive."); }
+async function rollbackProp(id) { await api(`/api/proposals/${id}/rollback`, "POST", {}); await refresh(); notify("Rolled back to previous snapshot."); }
+
+async function updateRoadmap() {
+  const rm = await api("/api/roadmap", "POST", {
+    brand: document.getElementById("rmBrand").value || "New Client",
+    niche: document.getElementById("rmNiche").value || "Lead Generation",
+    start_monthly_budget: document.getElementById("rmStart").value || null,
+    target_monthly_budget: document.getElementById("rmTarget").value || null,
+    target_monthly_leads: Number(document.getElementById("rmLeads").value || 1000),
+    target_monthly_disbursals: document.getElementById("rmDisbursals").value || null,
+    target_cpl: document.getElementById("rmCpl").value || null,
+    expected_qualified_rate: Number(document.getElementById("rmQualRate").value || 35) / 100.0,
+    expected_disbursal_rate: Number(document.getElementById("rmDisbRate").value || 6) / 100.0
+  });
+  STATE.roadmap = rm;
+  renderRoadmap(rm);
+  notify("Updated client scaling plan.");
+}
+
+async function createCampaignFromPlan() {
+  await updateRoadmap();
+  const rm = STATE.roadmap;
+  const brand = rm.brand || "Client";
+  const dailyBudget = rm.unit_economics.start_daily_budget || 1500;
+  const targetCpl = rm.unit_economics.required_blended_cpl || 50;
+  const res = await api("/api/campaigns/create", "POST", {
+    brand: brand,
+    name: `Meta (FB+IG) | ${brand} | Stage 1 Leads`,
+    platform: "meta",
+    goal: "leads",
+    role: "scaling",
+    daily_budget: dailyBudget,
+    target_cpa: targetCpl
+  });
+  document.getElementById("planSaveMsg").textContent = `Created 0-history campaign '${res.entity.name}' at ${rm.currency} ${dailyBudget}/day (Target CPL ${targetCpl}).`;
+  document.getElementById("mcId").value = res.entity.id;
+  document.getElementById("mcName").value = res.entity.name;
+  document.getElementById("mcBudget").value = dailyBudget;
+  document.getElementById("mcTargetCpa").value = targetCpl;
+  document.getElementById("bpNiche").value = `${rm.niche} (${brand})`;
+  document.getElementById("bpBudget").value = dailyBudget;
+  await refresh();
+  showTab("creatives");
+  notify(`Created campaign for ${brand} — now generate creatives & setup!`);
+}
+
+async function submitManualCheckin() {
+  const res = await api("/api/checkin/manual", "POST", {
+    entity_id: document.getElementById("mcId").value,
+    entity_name: document.getElementById("mcName").value,
+    platform: document.getElementById("mcPlatform").value,
+    goal: document.getElementById("mcGoal").value,
+    daily_budget: Number(document.getElementById("mcBudget").value),
+    target_cpa: Number(document.getElementById("mcTargetCpa").value),
+    spend: Number(document.getElementById("mcSpend").value),
+    impressions: Number(document.getElementById("mcImpr").value),
+    link_clicks: Number(document.getElementById("mcClicks").value),
+    video_3s_views: Number(document.getElementById("mcV3s").value),
+    leads: Number(document.getElementById("mcLeads").value),
+    qualified_leads: Number(document.getElementById("mcQLeads").value)
+  });
+  document.getElementById("checkinMsg").textContent = `Saved check-in for ${res.metric.date}.`;
+  await refresh();
+  showTab("director");
+  notify("Check-in saved — Today's Director Brief updated.");
+}
+
+async function loadCsvFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  document.getElementById("csvText").value = await file.text();
+  notify(`Loaded ${file.name} — click Import CSV to update brief.`);
+}
+
+async function submitCsvImport() {
+  await api("/api/checkin/csv", "POST", {
+    csv_text: document.getElementById("csvText").value,
+    platform: document.getElementById("csvPlatform").value,
+    default_goal: document.getElementById("csvGoal").value,
+    default_target_cpl: Number(document.getElementById("csvTargetCpl").value)
+  });
+  await refresh();
+  showTab("director");
+  notify("CSV imported — Today's Director Brief updated.");
+}
+
+async function importCreatives() {
+  const res = await api("/api/creatives/import", "POST", {
+    run_name: document.getElementById("ciRunSelect").value,
+    platform: document.getElementById("ciPlatform").value,
+    goal: document.getElementById("ciGoal").value
+  });
+  await refresh();
+  notify(`Generated ${res.imported} multi-format creative briefs.`);
+}
+
+async function buildBlueprint() {
+  const res = await api("/api/blueprint", "POST", {
+    niche: document.getElementById("bpNiche").value,
+    daily_budget: Number(document.getElementById("bpBudget").value),
+    platform: document.getElementById("bpPlatform").value,
+    goal: document.getElementById("bpGoal").value
+  });
+  const split = res.recommended_split || {};
+  const archHtml = Object.entries(res.architecture || {}).map(([k, obj]) => `
+    <div class="card" style="margin-bottom:8px;">
+      <strong style="color:#ddd6fe;">${k.replaceAll("_", " ").toUpperCase()}</strong>
+      <ul>${Object.entries(obj).map(([f, v]) => `<li><strong>${f.replaceAll("_", " ")}:</strong> ${v}</li>`).join("")}</ul>
+    </div>
+  `).join("");
+  document.getElementById("blueprintOut").innerHTML = `
+    <div class="kpis" style="margin-bottom:10px;">
+      <div class="kpi"><div class="label">Testing Sandbox (30%)</div><div class="val">${res.currency} ${fmt(split.testing_sandbox_30pct)}/day</div></div>
+      <div class="kpi"><div class="label">Scaling Winners (70%)</div><div class="val">${res.currency} ${fmt(split.scaling_winners_70pct)}/day</div></div>
+    </div>
+    ${archHtml}
+    <div class="card">
+      <strong>Tracking &amp; Speed-to-Lead Checklist</strong>
+      <ul>${(res.tracking_checklist || []).map(c => `<li>${c}</li>`).join("")}</ul>
+    </div>
+    <details><summary>View Raw Blueprint JSON</summary><pre>${JSON.stringify(res, null, 2)}</pre></details>
+  `;
+}
+
+async function runLintCopy() {
+  const res = await api("/api/lint-copy", "POST", {
+    text: document.getElementById("lintInput").value,
+    niche: document.getElementById("rmNiche").value || "Personal Loans"
+  });
+  const statusPill = res.passed
+    ? `<span class="pill green">PASSED (${res.score}/100)</span>`
+    : `<span class="pill red">POLICY BLOCKER (${res.score}/100) — FIX BEFORE LAUNCH</span>`;
+  const issuesHtml = (res.issues || []).map(i => `
+    <div class="alert ${i.severity === 'blocker' ? 'danger' : ''}">
+      <strong>[${i.severity.toUpperCase()}] ${i.rule}</strong> &mdash; Matched: <code>${i.matched_text}</code><br/>
+      <span class="muted">Fix: ${i.fix_suggestion}</span>
+    </div>
+  `).join("") || `<div class="alert good">No policy blockers or warnings found!</div>`;
+  document.getElementById("lintOut").innerHTML = `
+    <div style="margin-bottom:10px;">${statusPill}</div>
+    ${issuesHtml}
+    <div class="card"><strong>Pre-Launch Checklist</strong><ul>${(res.checklist || []).map(c => `<li>${c}</li>`).join("")}</ul></div>
+  `;
+}
+
+async function runAttributionAudit() {
+  const res = await api("/api/diagnostics/attribution-audit", "POST", {
+    conv_1d_view: Number(document.getElementById("au1dView").value),
+    conv_7d_click: Number(document.getElementById("au7dClick").value),
+    platform_spend: Number(document.getElementById("auSpend").value),
+    platform_revenue: Number(document.getElementById("auPlatRev").value),
+    business_revenue: Number(document.getElementById("auBizRev").value)
+  });
+  const v = res.view_inflation_audit || {};
+  const m = res.mer_reconciliation || {};
+  document.getElementById("auditCheckOut").innerHTML = `
+    <div class="kpis" style="margin-bottom:8px;">
+      <div class="kpi"><div class="label">1-Day View Share</div><div class="val">${fmt(v.view_through_share_pct, 1)}%</div><div class="sub">${v.flagged ? 'FLAGGED (>=30%)' : 'Healthy'}</div></div>
+      <div class="kpi"><div class="label">Blended MER</div><div class="val">${fmt(m.blended_mer, 2)}x</div><div class="sub">Platform ROAS: ${fmt(m.platform_roas, 2)}x</div></div>
+      <div class="kpi"><div class="label">Platform Overclaim</div><div class="val">${fmt(m.attribution_overclaim_pct, 1)}%</div><div class="sub">${m.overclaim_flag ? 'OVERCLAIM (>20%)' : 'Aligned'}</div></div>
+    </div>
+    <div class="alert ${v.flagged || m.overclaim_flag ? 'danger' : 'good'}">${v.advice || ''}</div>
+  `;
+}
+
+async function testLeadWebhook() {
+  const res = await api("/webhooks/crm-stage", "POST", {
+    email: document.getElementById("whEmail").value,
+    phone: document.getElementById("whPhone").value,
+    lead_id: document.getElementById("whLeadId").value,
+    crm_stage: "QualifiedLead",
+    metadata: { budget_tier: document.getElementById("whTier").value, booked_call: true }
+  });
+  const evt = res.event || {};
+  document.getElementById("capiOut").innerHTML = `
+    <div class="alert good">
+      <strong>CAPI Event Sent (${evt.action_source})</strong> &mdash; Lead Quality Score: <strong>${evt.lead_score}/100</strong> | VBB Conversion Value: <strong>${evt.currency} ${fmt(evt.vbb_value, 2)}</strong>
+    </div>
+    <details><summary>View Full CAPI / GA4 / LinkedIn / TikTok Payloads</summary><pre>${JSON.stringify(res, null, 2)}</pre></details>
+  `;
+  await refresh();
+}
+
+async function fetchCompetitorAds(mode) {
+  const res = await api("/api/intel/competitors/fetch", "POST", {
+    mode: mode === "seed" ? "seed" : "live",
+    query: document.getElementById("compQuery").value,
+    country: "IN",
+    niche: document.getElementById("rmNiche").value || "Personal Loans"
+  });
+  document.getElementById("compMsg").textContent = res.status === "ok"
+    ? `Imported ${res.imported} competitor ads (${res.source}).`
+    : `Scraper offline: ${res.how_to_start || res.error}`;
+  await refresh();
+}
+
+async function adaptCompetitor(id) {
+  await api(`/api/intel/competitors/${id}/adapt`, "POST", {
+    brand: document.getElementById("rmBrand").value || "Mintokredit",
+    platform: "meta",
+    goal: "leads"
+  });
+  await refresh();
+  showTab("creatives");
+  notify("Adapted winning competitor ad into Step 2!");
+}
+
+async function syncMcpJson() {
+  const src = document.getElementById("mcpSource").value;
+  const rows = JSON.parse(document.getElementById("mcpJsonInput").value || "[]");
+  const endpoint = src === "google" ? "/api/mcp/sync-google" : "/api/mcp/sync-meta";
+  const res = await api(endpoint, "POST", { rows });
+  document.getElementById("mcpSyncMsg").textContent = `Synced ${res.synced.rows} rows across ${res.synced.entities} campaign(s).`;
+  await refresh();
+  notify("Synced read-only MCP telemetry.");
+}
+
+refresh();
+</script>
+</body>
+</html>

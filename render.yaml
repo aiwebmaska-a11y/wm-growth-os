@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: wm-growth-os
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: wm-growth ui --host 0.0.0.0 --no-browser
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: GROWTH_OS_MODE
+        value: approval
+      - key: GROWTH_OS_DRY_RUN
+        value: "true"
+      - key: GROWTH_OS_CURRENCY
+        value: INR
+      - key: GROWTH_OS_DB_PATH
+        value: /tmp/growth_os.db
+      - key: GROWTH_OS_AUTO_SEED
+        value: "true"
