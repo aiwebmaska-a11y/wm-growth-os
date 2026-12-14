@@ -91,8 +91,11 @@ def test_http_control_plane_end_to_end():
 def test_brand_logo_upload_and_static_serving():
     store = GrowthStore(":memory:")
     cfg = GrowthOSConfig(mode="approval", dry_run=True)
-    logo_path = STATIC_DIR / "brand-logo.png"
-    prior_bytes = logo_path.read_bytes() if logo_path.exists() else None
+    prior_logos = {
+        p: p.read_bytes()
+        for p in STATIC_DIR.glob("brand-logo.*")
+        if p.is_file()
+    }
     sample_png = base64.b64decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
     )
@@ -118,8 +121,8 @@ def test_brand_logo_upload_and_static_serving():
         code, trav_raw = _dispatch_http(store, cfg, "GET", "/static/../server.py")
         assert code == 404
     finally:
-        if prior_bytes is None:
-            logo_path.unlink(missing_ok=True)
-        else:
-            logo_path.write_bytes(prior_bytes)
+        for p in STATIC_DIR.glob("brand-logo.*"):
+            p.unlink(missing_ok=True)
+        for p, content in prior_logos.items():
+            p.write_bytes(content)
         store.close()
