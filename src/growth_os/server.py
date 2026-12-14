@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64
 import json
+import mimetypes
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -77,6 +79,16 @@ from growth_os.store import GrowthStore
 
 
 STATIC_DIR = Path(__file__).parent / "static"
+ALLOWED_LOGO_EXTS = ("png", "svg", "jpg", "jpeg", "webp", "ico")
+
+
+def _find_brand_logo_url() -> str | None:
+    for prefix in ("brand-logo", "logo"):
+        for ext in ALLOWED_LOGO_EXTS:
+            candidate = STATIC_DIR / f"{prefix}.{ext}"
+            if candidate.exists():
+                return f"/static/{candidate.name}"
+    return None
 
 
 def build_overview_payload(store: GrowthStore, config: GrowthOSConfig) -> dict[str, Any]:
@@ -127,6 +139,7 @@ def build_overview_payload(store: GrowthStore, config: GrowthOSConfig) -> dict[s
             "mode": mode,
             "dry_run": config.dry_run,
             "currency": config.currency,
+            "brand_logo_url": _find_brand_logo_url(),
             "guardrails": config.guardrails.model_dump(mode="json"),
             "content_intel_runs": list_content_intel_runs(config.content_intel_runs_dir),
         },
@@ -230,6 +243,24 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
             self._send_text("text/markdown", md_text, filename="wm_growth_friday_readout.md")
             return
 
+        if path.startswith("/static/"):
+            rel = path[len("/static/"):].strip("/")
+            if not rel or "/" in rel or ".." in rel:
+                self._send_json(404, {"error": "Not found"})
+                return
+            target = (STATIC_DIR / rel).resolve()
+            if target.parent != STATIC_DIR.resolve() or not target.is_file():
+                self._send_json(404, {"error": "Asset not found"})
+                return
+            ctype, _ = mimetypes.guess_type(target.name)
+            data = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         self._send_json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
@@ -259,6 +290,42 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
                     AuditLogEntry(actor="human", event_type="workspace_reset", details={"fresh": True})
                 )
                 self._send_json(200, {"status": "reset"})
+                return
+
+            if path == "/api/brand/logo":
+                body = self._read_json()
+                data_url = str(body.get("data_url") or "")
+                if not data_url.startswith("data:image/") or ";base64," not in data_url:
+                    self._send_json(400, {"error": "Provide a base64 image data_url (PNG, SVG, JPG, or WebP)."})
+                    return
+                header, b64 = data_url.split(";base64,", 1)
+                mime = header.replace("data:", "").lower()
+                ext_map = {
+                    "image/png": "png",
+                    "image/svg+xml": "svg",
+                    "image/jpeg": "jpg",
+                    "image/jpg": "jpg",
+                    "image/webp": "webp",
+                    "image/x-icon": "ico",
+                }
+                ext = ext_map.get(mime)
+                if not ext:
+                    self._send_json(400, {"error": f"Unsupported image type: {mime}"})
+                    return
+                raw_bytes = base64.b64decode(b64)
+                if len(raw_bytes) > 2 * 1024 * 1024:
+                    self._send_json(400, {"error": "Logo file must be <= 2 MB."})
+                    return
+                for old_ext in ALLOWED_LOGO_EXTS:
+                    old_file = STATIC_DIR / f"brand-logo.{old_ext}"
+                    if old_file.exists():
+                        old_file.unlink()
+                dest = STATIC_DIR / f"brand-logo.{ext}"
+                dest.write_bytes(raw_bytes)
+                self.store.append_audit(
+                    AuditLogEntry(actor="human", event_type="brand_logo_updated", details={"file": dest.name})
+                )
+                self._send_json(200, {"logo_url": f"/static/{dest.name}"})
                 return
 
             if path == "/api/roadmap":

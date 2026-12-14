@@ -1,9 +1,10 @@
+import base64
 import io
 import json
 from typing import Any
 
 from growth_os.config import GrowthOSConfig
-from growth_os.server import GrowthOSHandler
+from growth_os.server import STATIC_DIR, GrowthOSHandler
 from growth_os.store import GrowthStore
 
 
@@ -41,7 +42,7 @@ def _dispatch_http(
     BoundHandler.config = config
     sock = _DummySocket(headers)
     BoundHandler(sock, ("127.0.0.1", 0), None)
-    raw = sock._wfile.getvalue().decode("utf-8")
+    raw = sock._wfile.getvalue().decode("utf-8", errors="replace")
     head, _, resp_body = raw.partition("\r\n\r\n")
     status_code = int(head.splitlines()[0].split()[1])
     return status_code, resp_body
@@ -84,4 +85,41 @@ def test_http_control_plane_end_to_end():
         assert code == 200
         assert json.loads(wh_raw)["event"]["lead_score"] >= 70
     finally:
+        store.close()
+
+
+def test_brand_logo_upload_and_static_serving():
+    store = GrowthStore(":memory:")
+    cfg = GrowthOSConfig(mode="approval", dry_run=True)
+    logo_path = STATIC_DIR / "brand-logo.png"
+    prior_bytes = logo_path.read_bytes() if logo_path.exists() else None
+    sample_png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+    )
+    data_url = "data:image/png;base64," + base64.b64encode(sample_png).decode("ascii")
+
+    try:
+        code, bad_raw = _dispatch_http(store, cfg, "POST", "/api/brand/logo", {"data_url": "not-an-image"})
+        assert code == 400
+        assert "error" in json.loads(bad_raw)
+
+        code, up_raw = _dispatch_http(store, cfg, "POST", "/api/brand/logo", {"data_url": data_url})
+        assert code == 200
+        assert json.loads(up_raw)["logo_url"] == "/static/brand-logo.png"
+
+        code, ov_raw = _dispatch_http(store, cfg, "GET", "/api/overview")
+        assert code == 200
+        assert json.loads(ov_raw)["config"]["brand_logo_url"] == "/static/brand-logo.png"
+
+        code, img_raw = _dispatch_http(store, cfg, "GET", "/static/brand-logo.png")
+        assert code == 200
+        assert "PNG" in img_raw
+
+        code, trav_raw = _dispatch_http(store, cfg, "GET", "/static/../server.py")
+        assert code == 404
+    finally:
+        if prior_bytes is None:
+            logo_path.unlink(missing_ok=True)
+        else:
+            logo_path.write_bytes(prior_bytes)
         store.close()

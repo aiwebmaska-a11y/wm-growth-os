@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WM Growth OS — Step-by-Step Campaign Director</title>
+  <link id="faviconLink" rel="icon" href="" />
   <style>
     :root {
       --bg: #0c0914;
@@ -43,12 +44,14 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .logo-mark {
-      width: 34px; height: 34px; border-radius: 10px;
+      width: 38px; height: 38px; border-radius: 10px;
       background: var(--brand-grad);
       display: inline-flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 13px; letter-spacing: -0.02em; color: #fff;
       box-shadow: 0 4px 16px rgba(225, 29, 72, 0.28);
+      overflow: hidden; cursor: pointer; flex-shrink: 0;
     }
+    .logo-mark img { width: 100%; height: 100%; object-fit: contain; background: rgba(12, 9, 20, 0.35); }
     .brand h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -0.02em; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
@@ -203,12 +206,14 @@
 <body>
 <header>
   <div class="brand">
-    <div class="logo-mark">WM</div>
+    <div class="logo-mark" id="brandLogoBtn" onclick="document.getElementById('logoUploadInput').click()" title="Click to upload your brand logo (PNG, SVG, JPG, WEBP)">WM</div>
     <div>
       <h1>WM Growth OS</h1>
       <div class="muted" style="font-size:11px;">Director Co-Pilot &middot; Human Executes in Ads Manager</div>
     </div>
     <span id="cadencePill" class="pill purple">Cadence</span>
+    <button type="button" onclick="document.getElementById('logoUploadInput').click()" style="padding:5px 10px;font-size:11px;" title="Upload your agency or client logo">Upload Logo</button>
+    <input id="logoUploadInput" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp,image/x-icon" class="hidden" onchange="uploadBrandLogo(this)" />
   </div>
   <div class="toolbar">
     <button class="danger" onclick="resetWorkspace()" title="Clear all demo campaigns to start a fresh client with 0 history">Start Fresh (0 History)</button>
@@ -798,6 +803,7 @@ function render() {
   const cad = STATE.weekly_cadence || {};
 
   document.getElementById("cadencePill").textContent = cad.today ? `${cad.today}: ${(cad.todays_cadence_focus || "").split("—")[0].trim()}` : "Cadence";
+  applyBrandLogo(cfg.brand_logo_url);
   document.getElementById("guardrailSummary").textContent =
     `Max Step +${(cfg.guardrails.max_scale_step_pct*100).toFixed(0)}% | Cooldown ${cfg.guardrails.scale_cooldown_hours}h | Daily Cap ${cur} ${fmt(cfg.guardrails.max_daily_account_spend)}`;
 
@@ -1254,6 +1260,38 @@ async function syncMcpJson() {
   document.getElementById("mcpSyncMsg").textContent = `Synced ${res.synced.rows} rows across ${res.synced.entities} campaign(s).`;
   await refresh();
   notify("Synced read-only MCP telemetry.");
+}
+
+function applyBrandLogo(logoUrl) {
+  const el = document.getElementById("brandLogoBtn");
+  const fav = document.getElementById("faviconLink");
+  if (!el) return;
+  if (logoUrl) {
+    const bust = `${logoUrl}?v=${Date.now()}`;
+    el.innerHTML = `<img src="${bust}" alt="Brand logo" />`;
+    if (fav) fav.href = bust;
+  } else {
+    el.textContent = "WM";
+    if (fav) fav.href = "";
+  }
+}
+
+function uploadBrandLogo(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const res = await api("/api/brand/logo", "POST", { data_url: reader.result });
+    input.value = "";
+    if (res.error) {
+      notify(res.error);
+      return;
+    }
+    applyBrandLogo(res.logo_url);
+    await refresh();
+    notify("Brand logo updated!");
+  };
+  reader.readAsDataURL(file);
 }
 
 refresh();
