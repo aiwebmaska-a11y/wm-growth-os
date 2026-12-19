@@ -876,21 +876,24 @@
 <div id="voiceDrawer" class="voice-drawer hidden" role="dialog" aria-label="WM Growth OS Voice Co-Pilot">
   <div class="voice-drawer-head">
     <strong style="font-size:14px;">Voice Co-Pilot</strong>
-    <span id="voiceStatusPill" class="pill purple" style="font-size:10px;padding:2px 8px;">Ready</span>
-    <button type="button" class="sm" onclick="toggleVoiceDrawer()">Close</button>
+    <div style="display:flex;gap:4px;align-items:center;">
+      <button type="button" id="langEnBtn" class="sm purple-btn" onclick="setVoiceLang('en-IN')" style="padding:3px 8px;font-size:11px;">EN</button>
+      <button type="button" id="langHiBtn" class="sm" onclick="setVoiceLang('hi-IN')" style="padding:3px 8px;font-size:11px;">हिन्दी</button>
+      <span id="voiceStatusPill" class="pill purple" style="font-size:10px;padding:2px 8px;">Ready</span>
+      <button type="button" class="sm" onclick="toggleVoiceDrawer()" style="padding:3px 8px;font-size:11px;">&times;</button>
+    </div>
   </div>
-  <div id="voiceReply" class="voice-reply">Tap <strong>Speak</strong> and ask: <em>"What should I do today?"</em> or <em>"Plan a 3 lakh budget at 45 CPL"</em>.</div>
-  <div class="voice-chips">
-    <button type="button" class="voice-chip" onclick="sendVoiceText('What should I do today?')">Today's actions</button>
-    <button type="button" class="voice-chip" onclick="sendVoiceText('What is our health score and CPL?')">Health &amp; CPL</button>
-    <button type="button" class="voice-chip" onclick="sendVoiceText('Plan a 3 lakh budget at 45 CPL')">Plan ₹3L budget</button>
-    <button type="button" class="voice-chip" onclick="sendVoiceText('How much should we spend on creative assets?')">Asset budget</button>
-  </div>
-  <div class="voice-input-row">
+  <div id="voiceReply" class="voice-reply">Tap <strong>Speak</strong> — powered by smooth <strong>Neural Voice</strong> (English &amp; हिन्दी).</div>
+  <div id="voiceChips" class="voice-chips"></div>
+  <div class="voice-input-row" style="margin-bottom:6px;">
     <input id="voiceTextInput" placeholder="Speak or type a command..." onkeydown="if(event.key==='Enter')sendVoiceInput()" />
     <button type="button" id="voiceMicBtn" class="primary sm" onclick="startVoiceListen()" style="min-height:40px;white-space:nowrap;">Speak</button>
     <button type="button" class="sm" onclick="sendVoiceInput()" style="min-height:40px;">Ask</button>
   </div>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
+    <input type="checkbox" id="voiceAutoLoop" style="width:auto;min-height:auto;margin:0;" />
+    Hands-free continuous loop (re-listen automatically after speaking)
+  </label>
 </div>
 
 <script>
@@ -1483,31 +1486,104 @@ function applyBrandLogo(logoUrl) {
 refresh();
 
 let VOICE_REC = null;
+let VOICE_LANG = "en-IN";
+let VOICE_AUDIO = null;
+
+function setVoiceLang(lang) {
+  VOICE_LANG = lang;
+  document.getElementById("langEnBtn").className = "sm" + (lang === "en-IN" ? " purple-btn" : "");
+  document.getElementById("langHiBtn").className = "sm" + (lang === "hi-IN" ? " purple-btn" : "");
+  const chips = lang === "hi-IN"
+    ? [
+        ["आज क्या करना है?", "आज के एक्शन"],
+        ["हेल्थ स्कोर और सीपीएल बताओ", "हेल्थ और CPL"],
+        ["3 लाख का बजट प्लान करो 45 सीपीएल पर", "₹3L बजट प्लान"],
+        ["क्रिएटिव एसेट बजट कितना है?", "एसेट बजट"],
+      ]
+    : [
+        ["What should I do today?", "Today's actions"],
+        ["What is our health score and CPL?", "Health & CPL"],
+        ["Plan a 3 lakh budget at 45 CPL", "Plan ₹3L budget"],
+        ["How much should we spend on creative assets?", "Asset budget"],
+      ];
+  document.getElementById("voiceChips").innerHTML = chips
+    .map(([q, label]) => `<button type="button" class="voice-chip" onclick="sendVoiceText('${q}')">${label}</button>`)
+    .join("");
+}
+
+function stopVoiceAudio() {
+  if (VOICE_AUDIO) {
+    try { VOICE_AUDIO.pause(); VOICE_AUDIO = null; } catch (e) {}
+  }
+  if ("speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+}
+
 function toggleVoiceDrawer() {
   document.getElementById("voiceDrawer").classList.toggle("hidden");
 }
 
-function speakText(text) {
-  if (!("speechSynthesis" in window) || !text) return;
+function maybeRestartLoop() {
+  const auto = document.getElementById("voiceAutoLoop")?.checked;
+  const open = !document.getElementById("voiceDrawer").classList.contains("hidden");
+  if (auto && open && !VOICE_REC) {
+    setTimeout(() => { if (!VOICE_REC) startVoiceListen(); }, 250);
+  }
+}
+
+async function speakText(text, lang = VOICE_LANG, voice = null) {
+  if (!text) return;
+  stopVoiceAudio();
+  const pill = document.getElementById("voiceStatusPill");
   try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.02;
-    u.lang = "en-IN";
-    window.speechSynthesis.speak(u);
+    pill.textContent = "Speaking...";
+    pill.className = "pill purple";
+    const resp = await fetch("/api/voice/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, lang, voice }),
+    });
+    if (resp.ok) {
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      VOICE_AUDIO = audio;
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        VOICE_AUDIO = null;
+        pill.textContent = "Ready";
+        pill.className = "pill green";
+        maybeRestartLoop();
+      };
+      audio.onerror = () => { URL.revokeObjectURL(url); VOICE_AUDIO = null; };
+      await audio.play();
+      return;
+    }
   } catch (e) {}
+  // Fallback to browser SpeechSynthesis only if neural endpoint unavailable
+  if ("speechSynthesis" in window) {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.02;
+      u.lang = lang;
+      u.onend = () => { pill.textContent = "Ready"; pill.className = "pill green"; maybeRestartLoop(); };
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
 }
 
 async function sendVoiceText(text) {
   const clean = String(text || "").trim();
   if (!clean) return;
+  stopVoiceAudio();
   const pill = document.getElementById("voiceStatusPill");
   const out = document.getElementById("voiceReply");
   pill.textContent = "Thinking...";
   pill.className = "pill amber";
-  const res = await api("/api/voice/ask", "POST", { text: clean });
+  const res = await api("/api/voice/ask", "POST", { text: clean, lang: VOICE_LANG });
   out.textContent = res.reply || "Done.";
-  pill.textContent = res.mode === "gemini" ? "Gemini Live" : "Ready";
+  pill.textContent = res.mode === "gemini" ? "Gemini Live" : "Neural Ready";
   pill.className = "pill green";
   if (res.action && res.action.type === "roadmap_updated") {
     STATE.roadmap = res.action.roadmap;
@@ -1516,7 +1592,7 @@ async function sendVoiceText(text) {
   } else if (res.action && res.action.type === "open_tab" && res.action.tab) {
     showTab(res.action.tab);
   }
-  speakText(res.reply);
+  await speakText(res.reply, res.lang || VOICE_LANG, res.voice || null);
 }
 
 function sendVoiceInput() {
@@ -1527,12 +1603,13 @@ function sendVoiceInput() {
 }
 
 function startVoiceListen() {
+  stopVoiceAudio();
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const pill = document.getElementById("voiceStatusPill");
   const fab = document.getElementById("voiceFab");
   const micBtn = document.getElementById("voiceMicBtn");
   if (!SpeechRec) {
-    document.getElementById("voiceReply").textContent = "Your browser does not support built-in speech input — type your command below (works on Chrome / Safari mobile).";
+    document.getElementById("voiceReply").textContent = "Your browser does not support speech input — type your command below (best on Chrome or Safari mobile).";
     pill.textContent = "Type Mode";
     return;
   }
@@ -1544,11 +1621,11 @@ function startVoiceListen() {
     return;
   }
   const rec = new SpeechRec();
-  rec.lang = "en-IN";
+  rec.lang = VOICE_LANG;
   rec.interimResults = false;
   rec.maxAlternatives = 1;
   VOICE_REC = rec;
-  pill.textContent = "Listening...";
+  pill.textContent = VOICE_LANG === "hi-IN" ? "सुन रहा हूँ..." : "Listening...";
   pill.className = "pill red";
   fab.classList.add("listening");
   micBtn.textContent = "Stop";
@@ -1568,6 +1645,8 @@ function startVoiceListen() {
   };
   rec.start();
 }
+
+setVoiceLang("en-IN");
 </script>
 </body>
 </html>

@@ -40,7 +40,7 @@ from growth_os.director.reports import (
     get_weekly_cadence,
 )
 from growth_os.director.roadmap import ScalePlanRequest, build_scale_roadmap
-from growth_os.director.voice import answer_voice_query
+from growth_os.director.voice import answer_voice_query, synthesize_neural_speech
 from growth_os.engine.diagnostics import (
     compute_meta_attribution_inflation,
     reconcile_mer_ncac,
@@ -333,8 +333,27 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
 
             if path == "/api/voice/ask":
                 body = self._read_json()
-                res = answer_voice_query(self.store, self.config, str(body.get("text") or ""))
+                res = answer_voice_query(
+                    self.store,
+                    self.config,
+                    str(body.get("text") or ""),
+                    lang=str(body.get("lang") or "en-IN"),
+                )
                 self._send_json(200, res)
+                return
+
+            if path == "/api/voice/tts":
+                body = self._read_json()
+                mp3 = synthesize_neural_speech(
+                    str(body.get("text") or ""),
+                    lang=str(body.get("lang") or "en-IN"),
+                    voice=body.get("voice") or None,
+                )
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(mp3)))
+                self.end_headers()
+                self.wfile.write(mp3)
                 return
 
             if path == "/api/roadmap":

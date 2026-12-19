@@ -78,7 +78,19 @@ def test_voice_copilot_endpoints_and_pwa_manifest():
         assert code == 200
         assert "blocker" in json.loads(r_comp)["reply"].lower()
 
-        # 6. PWA manifest served cleanly
+        # 6. Hindi budget-first & Director Brief commands
+        code, r_hi_plan = _dispatch(store, cfg, "POST", "/api/voice/ask", {"text": "3 लाख का बजट प्लान करो 45 सीपीएल पर", "lang": "hi-IN"})
+        assert code == 200
+        d_hi = json.loads(r_hi_plan)
+        assert d_hi["lang"] == "hi-IN"
+        assert d_hi["voice"] == "hi-IN-SwaraNeural"
+        assert "मेटा" in d_hi["reply"] and "42,000" in d_hi["reply"]
+
+        code, r_hi_dir = _dispatch(store, cfg, "POST", "/api/voice/ask", {"text": "आज क्या करना है?", "lang": "hi-IN"})
+        assert code == 200
+        assert json.loads(r_hi_dir)["action"]["tab"] == "director"
+
+        # 7. PWA manifest served cleanly
         code, man_raw = _dispatch(store, cfg, "GET", "/static/manifest.json")
         assert code == 200
         assert json.loads(man_raw)["short_name"] == "Growth OS"
