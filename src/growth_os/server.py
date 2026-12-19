@@ -24,6 +24,7 @@ from growth_os.creative.pipeline import (
     compute_creative_diversity_report,
     generate_campaign_blueprint,
     import_content_intel_run,
+    list_all_intel_runs,
     list_content_intel_runs,
 )
 from growth_os.director.checkin import (
@@ -55,6 +56,7 @@ from growth_os.intel.competitor_ads import (
 from growth_os.intel.mcp_connectors import (
     build_readonly_mcp_config,
     ingest_google_ads_mcp_rows,
+    ingest_linkedin_ads_mcp_rows,
     ingest_meta_ads_mcp_rows,
     inspect_mcp_environment,
 )
@@ -141,7 +143,7 @@ def build_overview_payload(store: GrowthStore, config: GrowthOSConfig) -> dict[s
             "currency": config.currency,
             "brand_logo_url": _find_brand_logo_url(),
             "guardrails": config.guardrails.model_dump(mode="json"),
-            "content_intel_runs": list_content_intel_runs(config.content_intel_runs_dir),
+            "content_intel_runs": list_all_intel_runs(config.all_intel_runs_dirs),
         },
         "summary": {
             "active_entities": sum(1 for e in entities if e.status == EntityStatus.ACTIVE),
@@ -462,7 +464,7 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
                 run_name = body.get("run_name") or None
                 variants = import_content_intel_run(
                     self.store,
-                    self.config.content_intel_runs_dir,
+                    self.config.all_intel_runs_dirs,
                     run_name=run_name,
                     platform=platform,
                     goal=goal,
@@ -565,6 +567,18 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
                     body.get("rows") or [],
                     default_goal=CampaignGoal(body.get("default_goal", "leads")),
                     default_target_cpl=float(body.get("default_target_cpl", 52.0)),
+                )
+                proposals = run_evaluation_cycle(self.store, self.config)
+                self._send_json(200, {"synced": res, "proposals": len(proposals)})
+                return
+
+            if path == "/api/mcp/sync-linkedin":
+                body = self._read_json()
+                res = ingest_linkedin_ads_mcp_rows(
+                    self.store,
+                    body.get("rows") or [],
+                    default_goal=CampaignGoal(body.get("default_goal", "leads")),
+                    default_target_cpl=float(body.get("default_target_cpl", 180.0)),
                 )
                 proposals = run_evaluation_cycle(self.store, self.config)
                 self._send_json(200, {"synced": res, "proposals": len(proposals)})

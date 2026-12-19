@@ -56,28 +56,54 @@ def list_content_intel_runs(runs_dir: Path) -> list[str]:
     return runs
 
 
+def list_all_intel_runs(runs_dirs: Path | list[Path]) -> list[str]:
+    """Return unique run folder names across Content Intel and Niche Scrape OS, newest first."""
+    dirs = [runs_dirs] if isinstance(runs_dirs, Path) else list(runs_dirs)
+    seen: set[str] = set()
+    found: list[str] = []
+    for d in dirs:
+        for name in list_content_intel_runs(d):
+            if name not in seen:
+                seen.add(name)
+                found.append(name)
+    return sorted(found, reverse=True)
+
+
+def _resolve_intel_run_file(dirs: list[Path], run_name: Optional[str]) -> tuple[str, Path] | tuple[None, None]:
+    runs = list_all_intel_runs(dirs)
+    if not runs:
+        return None, None
+    chosen = run_name if (run_name and run_name in runs) else runs[0]
+    for d in dirs:
+        candidate = d / chosen / "full_result.json"
+        if candidate.exists():
+            return chosen, candidate
+    return None, None
+
+
 def import_content_intel_run(
     store: GrowthStore,
-    runs_dir: Path,
+    runs_dir: Path | list[Path],
     *,
     run_name: Optional[str] = None,
     platform: Platform = Platform.META,
     goal: CampaignGoal = CampaignGoal.LEADS,
     max_variants: int = 12,
 ) -> list[CreativeVariant]:
-    """Read a content-intel run and build modular Hook x Angle x CTA CreativeVariants."""
-    runs = list_content_intel_runs(runs_dir)
-    if not runs:
+    """Read a Content Intel or Niche Scrape OS run and build modular Hook x Angle x CTA CreativeVariants."""
+    dirs = [runs_dir] if isinstance(runs_dir, Path) else list(runs_dir)
+    chosen, result_file = _resolve_intel_run_file(dirs, run_name)
+    if not chosen or not result_file:
         return []
-    chosen = run_name if (run_name and run_name in runs) else runs[0]
-    data = json.loads((runs_dir / chosen / "full_result.json").read_text(encoding="utf-8"))
+    data = json.loads(result_file.read_text(encoding="utf-8"))
 
     hooks = data.get("viral_hooks") or []
     pains = data.get("pain_points") or []
     scripts = data.get("scripts") or []
+    short_scripts = data.get("short_scripts") or []
     ctas = DEFAULT_CTAS[goal]
 
-    # Build rich angle pool from scripts + pain points
+    # Build rich angle pool from content-intel scripts, niche-scrape-os short_scripts, or pain points
     angles: list[dict[str, str]] = []
     for s in scripts[:4]:
         angles.append(
@@ -87,6 +113,19 @@ def import_content_intel_run(
                 "body": str(s.get("short_video_script") or s.get("core_aspiration") or "")[:280],
             }
         )
+    if not angles and short_scripts:
+        for s in short_scripts[:4]:
+            plat_copy = (
+                s.get("youtube_shorts") if platform == Platform.GOOGLE else (s.get("instagram_reel") or s.get("facebook_reel"))
+            )
+            body_text = plat_copy or " ".join(s.get("retention_beats") or []) or s.get("hook_0_3s") or ""
+            angles.append(
+                {
+                    "angle": s.get("topic") or "Core Mechanism",
+                    "pain_point": s.get("target_pain_point") or "",
+                    "body": str(body_text)[:280],
+                }
+            )
     if not angles and pains:
         for p in pains[:3]:
             angles.append(
@@ -100,6 +139,10 @@ def import_content_intel_run(
         angles = [{"angle": "ROI & Speed", "pain_point": "Manual overhead", "body": "Automate workflows in 7 days."}]
 
     hook_texts = [h.get("title", "").strip() for h in hooks[:3] if h.get("title")]
+    for s in short_scripts:
+        h0 = str(s.get("hook_0_3s") or "").strip()
+        if h0 and h0 not in hook_texts and len(hook_texts) < 3:
+            hook_texts.append(h0)
     if not hook_texts:
         hook_texts = [
             "Stop losing qualified leads to slow follow-ups",

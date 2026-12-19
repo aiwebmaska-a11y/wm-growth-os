@@ -32,6 +32,15 @@ class GrowthOSConfig(BaseModel):
     currency: str = "INR"
     db_path: Path = Path("data/growth_os.db")
     content_intel_runs_dir: Path = Path("../content-intel/runs")
+    niche_scrape_runs_dir: Path = Path("../niche-scrape-os/runs")
+
+    @property
+    def all_intel_runs_dirs(self) -> list[Path]:
+        dirs: list[Path] = []
+        for p in (self.content_intel_runs_dir, self.niche_scrape_runs_dir):
+            if p not in dirs:
+                dirs.append(p)
+        return dirs
 
     guardrails: SafetyGuardrails = Field(default_factory=SafetyGuardrails)
 
@@ -88,6 +97,9 @@ class GrowthOSConfig(BaseModel):
         ci_raw = Path(os.getenv("CONTENT_INTEL_RUNS_DIR", "../content-intel/runs"))
         ci_path = ci_raw if ci_raw.is_absolute() else (root / ci_raw)
 
+        ns_raw = Path(os.getenv("NICHE_SCRAPE_RUNS_DIR", "../niche-scrape-os/runs"))
+        ns_path = ns_raw if ns_raw.is_absolute() else (root / ns_raw)
+
         mode_raw = os.getenv("GROWTH_OS_MODE", "approval").strip().lower()
         mode: Literal["approval", "autonomous"] = (
             "autonomous" if mode_raw == "autonomous" else "approval"
@@ -106,6 +118,7 @@ class GrowthOSConfig(BaseModel):
             currency=os.getenv("GROWTH_OS_CURRENCY", "INR"),
             db_path=db_path,
             content_intel_runs_dir=ci_path.resolve(),
+            niche_scrape_runs_dir=ns_path.resolve(),
             guardrails=guardrails,
             webhook_secret=os.getenv("GROWTH_OS_WEBHOOK_SECRET", "change-me-in-production"),
             razorpay_webhook_secret=os.getenv("GROWTH_OS_RAZORPAY_WEBHOOK_SECRET", ""),

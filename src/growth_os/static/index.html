@@ -370,7 +370,7 @@
 
     <div class="grid-2">
       <div class="panel">
-        <h2>Step 2B: What Creatives To Make (From Content Intel)</h2>
+        <h2>Step 2B: What Creatives To Make (From Niche Scrape OS &amp; Content Intel)</h2>
         <div class="form-grid" style="margin-bottom:12px;">
           <div class="field">
             <label for="ciRunSelect">Select Niche Research Run</label>
@@ -644,7 +644,7 @@
       </div>
 
       <div class="panel">
-        <h2>Read-Only MCP Sync (Verified Meta &amp; Google Telemetry)</h2>
+        <h2>Read-Only MCP Sync (Verified Meta, Google &amp; LinkedIn Telemetry)</h2>
         <div id="mcpStatusBox" class="card-grid" style="margin-bottom:12px;"></div>
         <details style="margin-bottom:12px;">
           <summary>View Ready-to-Use Read-Only mcpServers Config (For Antigravity / Cursor)</summary>
@@ -656,6 +656,7 @@
             <select id="mcpSource">
               <option value="google">google-ads-mcp (GAQL search rows)</option>
               <option value="meta">meta-ads-mcp (get_insights rows)</option>
+              <option value="linkedin">linkedin-ads-mcp (analytics rows)</option>
             </select>
           </div>
         </div>
@@ -1255,7 +1256,7 @@ async function adaptCompetitor(id) {
 async function syncMcpJson() {
   const src = document.getElementById("mcpSource").value;
   const rows = JSON.parse(document.getElementById("mcpJsonInput").value || "[]");
-  const endpoint = src === "google" ? "/api/mcp/sync-google" : "/api/mcp/sync-meta";
+  const endpoint = src === "google" ? "/api/mcp/sync-google" : (src === "linkedin" ? "/api/mcp/sync-linkedin" : "/api/mcp/sync-meta");
   const res = await api(endpoint, "POST", { rows });
   document.getElementById("mcpSyncMsg").textContent = `Synced ${res.synced.rows} rows across ${res.synced.entities} campaign(s).`;
   await refresh();

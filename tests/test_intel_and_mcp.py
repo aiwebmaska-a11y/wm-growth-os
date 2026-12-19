@@ -90,10 +90,17 @@ def test_readonly_mcp_env_and_sync_endpoints():
     env = inspect_mcp_environment(workspace_root, cfg)
     assert env["connectors"]["google_ads_mcp"]["repo_present"] is True
     assert env["connectors"]["meta_ads_mcp"]["repo_present"] is True
+    assert env["connectors"]["linkedin_ads_mcp"]["repo_present"] is True
+    assert env["connectors"]["paid_media_mcp"]["repo_present"] is True
     assert env["connectors"]["facebook_ad_library_scraper"]["repo_present"] is True
+    assert env["connectors"]["claude_ads_skills"]["repo_present"] is True
+    assert env["connectors"]["marketingskills"]["repo_present"] is True
+    assert env["connectors"]["adkit_ads_skills"]["repo_present"] is True
 
     mcp_cfg = build_readonly_mcp_config(workspace_root)
     assert mcp_cfg["mcpServers"]["google-ads-readonly"]["env"]["GOOGLE_ADS_MCP_READ_ONLY"] == "true"
+    assert "paid-media-readonly" in mcp_cfg["mcpServers"]
+    assert "linkedin-ads" in mcp_cfg["mcpServers"]
 
     store = GrowthStore(":memory:")
     g_res = ingest_google_ads_mcp_rows(
@@ -153,4 +160,26 @@ def test_readonly_mcp_env_and_sync_endpoints():
         },
     )
     assert code3 == 200 and r3["synced"]["rows"] == 1
+
+    code4, r4 = _dispatch(
+        store,
+        cfg,
+        "POST",
+        "/api/mcp/sync-linkedin",
+        {
+            "rows": [
+                {
+                    "campaign_id": "li_303",
+                    "campaign_name": "LinkedIn | FinTech Decision Makers",
+                    "date": "2026-12-11",
+                    "costInLocalCurrency": 2500.0,
+                    "impressions": 18000,
+                    "clicks": 220,
+                    "oneClickLeads": 14,
+                }
+            ]
+        },
+    )
+    assert code4 == 200 and r4["synced"]["rows"] == 1
+    assert store.get_metrics("linkedin_li_303", 1)[0].leads == 14
     store.close()

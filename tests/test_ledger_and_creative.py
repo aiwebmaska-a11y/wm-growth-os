@@ -1,7 +1,11 @@
 from pathlib import Path
 
 from growth_os.config import GrowthOSConfig
-from growth_os.creative.pipeline import generate_campaign_blueprint, import_content_intel_run
+from growth_os.creative.pipeline import (
+    generate_campaign_blueprint,
+    import_content_intel_run,
+    list_all_intel_runs,
+)
 from growth_os.engine.simulator import seed_demo_workspace
 from growth_os.executor import (
     approve_and_execute,
@@ -54,12 +58,26 @@ def test_autonomous_mode_executes_within_guardrails():
 
 def test_content_intel_creative_import_and_blueprint():
     runs_dir = Path("/Users/webmaska/Desktop/WM Automation/content-intel/runs")
+    niche_dir = Path("/Users/webmaska/Desktop/WM Automation/niche-scrape-os/runs")
+    all_runs = list_all_intel_runs([runs_dir, niche_dir])
+    assert any("dental-clinics" in r for r in all_runs)
+    assert any("personal-loans" in r for r in all_runs)
+
     store = GrowthStore(":memory:")
     variants = import_content_intel_run(
-        store, runs_dir, platform=Platform.META, goal=CampaignGoal.LEADS
+        store, [runs_dir, niche_dir], platform=Platform.META, goal=CampaignGoal.LEADS
     )
     assert len(variants) >= 4
     assert all(v.hook and v.angle and v.cta for v in variants)
+
+    niche_variants = import_content_intel_run(
+        store,
+        [runs_dir, niche_dir],
+        run_name="ai-automation-for-dental-clinics_20261214_120131",
+        platform=Platform.GOOGLE,
+        goal=CampaignGoal.LEADS,
+    )
+    assert len(niche_variants) >= 4
 
     bp = generate_campaign_blueprint(
         niche="AI Automation",
