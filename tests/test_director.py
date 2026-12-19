@@ -172,4 +172,25 @@ def test_mintokredit_seed_and_http_director_endpoints():
     )
     assert code_new == 200
     assert len(store.list_entities()) == 1
+
+    # Test Budget-First mode + Media Plan (Meta/YouTube/LinkedIn vs Creative Asset Production)
+    rm_lean = build_scale_roadmap(ScalePlanRequest(client_total_ad_budget=150000, target_cpl=50))
+    assert rm_lean["planning_mode"] == "budget_first"
+    assert rm_lean["unit_economics"]["target_monthly_leads"] == 3000
+    assert rm_lean["media_plan"]["channel_split"]["meta_ig_fb"]["pct"] == 100
+    assert rm_lean["media_plan"]["creative_asset_budget_monthly"] == 27000.0
+    assert rm_lean["media_plan"]["total_client_outlay_monthly"] == 177000.0
+
+    rm_growth = build_scale_roadmap(ScalePlanRequest(client_total_ad_budget=300000, target_cpl=50))
+    assert rm_growth["media_plan"]["channel_split"]["meta_ig_fb"]["pct"] == 75
+    assert rm_growth["media_plan"]["channel_split"]["youtube_google_demand_gen"]["pct"] == 25
+    assert rm_growth["media_plan"]["creative_asset_budget_monthly"] == 42000.0
+    assert rm_growth["media_plan"]["media_split"]["scaling_winners_70pct"] == 210000.0
+    assert rm_growth["media_plan"]["media_split"]["testing_sandbox_30pct"] == 90000.0
+
+    rm_scale = build_scale_roadmap(ScalePlanRequest(client_total_ad_budget=900000, target_cpl=45))
+    assert rm_scale["media_plan"]["channel_split"]["meta_ig_fb"]["pct"] == 60
+    assert rm_scale["media_plan"]["channel_split"]["youtube_google_demand_gen"]["pct"] == 25
+    assert rm_scale["media_plan"]["channel_split"]["linkedin"]["pct"] == 15
+    assert rm_scale["media_plan"]["creative_asset_budget_monthly"] == 90000.0
     store.close()

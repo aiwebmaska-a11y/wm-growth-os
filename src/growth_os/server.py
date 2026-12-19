@@ -341,6 +341,8 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
                 req = ScalePlanRequest(
                     brand=str(body.get("brand") or "My Brand"),
                     niche=str(body.get("niche") or "Lead Generation"),
+                    client_total_ad_budget=_opt_float(body.get("client_total_ad_budget")),
+                    creative_production_pct=(float(body["creative_production_pct"]) / 100.0 if body.get("creative_production_pct") not in (None, "", 0, "0") else None),
                     start_monthly_budget=_opt_float(body.get("start_monthly_budget")),
                     target_monthly_budget=_opt_float(body.get("target_monthly_budget")),
                     target_monthly_leads=int(body.get("target_monthly_leads") or 1000),

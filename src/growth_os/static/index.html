@@ -347,12 +347,12 @@
         <span id="realismBadge" class="pill purple">Checking Realism...</span>
       </h2>
       <p class="muted" style="margin-top:0;font-size:13px;">
-        Enter what the client wants at scale (<strong>Target Leads</strong> or <strong>Target Disbursals</strong> + <strong>Target CPL</strong>). Leave budgets blank to auto-calculate a safe ramp verified by Meta &amp; Google data.
+        Enter a fixed <strong>Client Ad Budget</strong> (budget-first) <em>or</em> enter <strong>Target Leads / Disbursals</strong> + <strong>Target CPL</strong>. The planner separates <strong>Platform Ad Spend (Meta/Google/LinkedIn)</strong> from <strong>Creative Asset Production</strong>.
       </p>
 
       <div class="sub-box">
         <div class="sub-box-title">
-          <span>A. Client &amp; End Goals</span>
+          <span>A. Client Budget &amp; End Goals</span>
           <span id="liveMathPreview" class="mono" style="color:#fda4af;">Live Estimate: —</span>
         </div>
         <div class="form-grid">
@@ -367,14 +367,19 @@
             <small>Sets compliance &amp; benchmark rules</small>
           </div>
           <div class="field">
+            <label for="rmClientBudget">Client Monthly Ad Budget (₹/mo — Budget-First)</label>
+            <input id="rmClientBudget" type="number" value="" placeholder="e.g. 300000 (overrides Leads)" oninput="updateLiveMath()" />
+            <small>Fill this when client has a fixed Meta/Google spend cap</small>
+          </div>
+          <div class="field">
             <label for="rmLeads">Target Monthly Leads</label>
             <input id="rmLeads" type="number" value="20000" oninput="updateLiveMath()" />
-            <small>Total leads desired per month at scale</small>
+            <small>Ignored when Client Ad Budget above is filled</small>
           </div>
           <div class="field">
             <label for="rmCpl">Target CPL (₹ per Lead)</label>
             <input id="rmCpl" type="number" value="45" oninput="updateLiveMath()" />
-            <small>Target cost per lead (auto-computes budget)</small>
+            <small>Target cost per lead (auto-computes budget or leads)</small>
           </div>
           <div class="field">
             <label for="rmDisbursals">Target Monthly Disbursals / Sales (Optional)</label>
@@ -385,7 +390,7 @@
       </div>
 
       <div class="sub-box">
-        <div class="sub-box-title"><span>B. Funnel Conversion Rates &amp; Optional Budget Overrides</span></div>
+        <div class="sub-box-title"><span>B. Funnel Conversion Rates &amp; Creative Asset Budget Override</span></div>
         <div class="form-grid">
           <div class="field">
             <label for="rmQualRate">Expected Qualified Lead %</label>
@@ -396,6 +401,11 @@
             <label for="rmDisbRate">Qualified-to-Disbursal %</label>
             <input id="rmDisbRate" type="number" value="6" oninput="updateLiveMath()" />
             <small>% of qualified leads that close/disburse</small>
+          </div>
+          <div class="field">
+            <label for="rmCreativePct">Creative Asset Production % (Optional)</label>
+            <input id="rmCreativePct" type="number" value="" placeholder="Auto (10–18% by spend tier)" oninput="updateLiveMath()" />
+            <small>Separate budget for shoots, UGC, editing &amp; statics</small>
           </div>
           <div class="field">
             <label for="rmStart">Start Monthly Budget (Optional ₹)</label>
@@ -417,6 +427,7 @@
       </div>
 
       <div class="kpis" id="roadmapKpis"></div>
+      <div id="mediaPlanBox" class="sub-box"></div>
       <div id="roadmapWarnings"></div>
       <div class="card-grid" id="roadmapStages"></div>
     </div>
@@ -854,16 +865,28 @@ function showTab(name, btn) {
 }
 
 function updateLiveMath() {
+  const clientBudget = Number(document.getElementById("rmClientBudget").value || 0);
   const leadsInput = Number(document.getElementById("rmLeads").value || 0);
   const disb = Number(document.getElementById("rmDisbursals").value || 0);
   const cpl = Number(document.getElementById("rmCpl").value || 0);
+  const crPctInput = Number(document.getElementById("rmCreativePct").value || 0);
   const qRate = Math.max(1, Number(document.getElementById("rmQualRate").value || 35)) / 100.0;
   const dRate = Math.max(0.5, Number(document.getElementById("rmDisbRate").value || 6)) / 100.0;
-  const effLeads = disb > 0 ? Math.ceil(disb / (qRate * dRate)) : leadsInput;
-  const estBudget = effLeads * cpl;
-  document.getElementById("liveMathPreview").textContent = estBudget > 0
-    ? `Live Estimate: ${fmt(effLeads)} leads × ₹${fmt(cpl)} = ₹${fmt(estBudget)}/mo`
-    : "Enter Target Leads & CPL";
+
+  let effBudget = 0;
+  let effLeads = 0;
+  if (clientBudget > 0 && disb <= 0) {
+    effBudget = clientBudget;
+    effLeads = cpl > 0 ? Math.floor(clientBudget / cpl) : 0;
+  } else {
+    effLeads = disb > 0 ? Math.ceil(disb / (qRate * dRate)) : leadsInput;
+    effBudget = effLeads * cpl;
+  }
+  const prodPct = crPctInput > 0 ? crPctInput / 100.0 : (effBudget <= 200000 ? 0.18 : (effBudget <= 500000 ? 0.14 : 0.10));
+  const assetBudget = Math.round(effBudget * prodPct);
+  document.getElementById("liveMathPreview").textContent = effBudget > 0
+    ? `Ad Spend ₹${fmt(effBudget)} + Assets ₹${fmt(assetBudget)} (${Math.round(prodPct*100)}%) = ₹${fmt(effBudget + assetBudget)}/mo | ~${fmt(effLeads)} leads`
+    : "Enter Client Ad Budget or Target Leads & CPL";
 }
 
 async function api(url, method="GET", body=null) {
@@ -1072,10 +1095,44 @@ function renderRoadmap(rm) {
 
   document.getElementById("roadmapKpis").innerHTML = `
     <div class="kpi"><div class="label">Safe Start &rarr; Target Daily</div><div class="val">${cur} ${fmt(u.start_daily_budget)} &rarr; ${fmt(u.target_daily_budget)}</div><div class="sub">${fmt(u.start_monthly_budget)} &rarr; ${fmt(u.target_monthly_budget)}/mo</div></div>
-    <div class="kpi"><div class="label">Required Monthly Leads</div><div class="val">${fmt(u.target_monthly_leads)}/mo</div><div class="sub">${fmt(u.required_daily_leads)} leads/day at scale</div></div>
+    <div class="kpi"><div class="label">${rm.planning_mode === 'budget_first' ? 'Expected Leads (Budget Cap)' : 'Required Monthly Leads'}</div><div class="val">${fmt(u.target_monthly_leads)}/mo</div><div class="sub">${fmt(u.required_daily_leads)} leads/day at scale</div></div>
     <div class="kpi"><div class="label">Required Blended CPL</div><div class="val">${cur} ${fmt(u.required_blended_cpl, 1)}</div><div class="sub">Qualified CPL: ${cur} ${fmt(u.expected_cost_per_qualified_lead, 0)}</div></div>
     <div class="kpi"><div class="label">Disbursals / Sales Target</div><div class="val">${fmt(u.expected_disbursals)}/mo</div><div class="sub">Cost / Disbursal: ${cur} ${fmt(u.expected_cost_per_disbursal)}</div></div>
   `;
+  const mp = rm.media_plan || {};
+  const cs = mp.channel_split || {};
+  const ms = mp.media_split || {};
+  const ap = mp.asset_plan || {};
+  const mx = ap.mix || {};
+  document.getElementById("mediaPlanBox").innerHTML = mp.platform_ad_spend_monthly ? `
+    <div class="sub-box-title">
+      <span>Media Plan: Platform Ad Spend vs Creative Asset Budget</span>
+      <span class="pill purple">${mp.tier || ''}</span>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="muted" style="font-size:11px;text-transform:uppercase;font-weight:700;">Total Client Quote (Ex-GST &amp; Retainer)</div>
+        <div style="font-size:20px;font-weight:800;color:#fff;margin:4px 0;">${cur} ${fmt(mp.total_client_outlay_monthly)}/mo</div>
+        <div class="muted" style="font-size:12px;">Ad Spend: <strong>${cur} ${fmt(mp.platform_ad_spend_monthly)}</strong> + Assets: <strong>${cur} ${fmt(mp.creative_asset_budget_monthly)}</strong> (${mp.creative_production_pct}%)</div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:11px;text-transform:uppercase;font-weight:700;">Paid to Platforms (100% of Ad Spend)</div>
+        <div style="font-size:13px;margin-top:6px;">
+          <div>Meta (IG + FB): <strong>${cs.meta_ig_fb?.pct || 0}%</strong> &middot; ${cur} ${fmt(cs.meta_ig_fb?.monthly || 0)}/mo</div>
+          <div>YouTube (Google): <strong>${cs.youtube_google_demand_gen?.pct || 0}%</strong> &middot; ${cur} ${fmt(cs.youtube_google_demand_gen?.monthly || 0)}/mo</div>
+          <div>LinkedIn Ads: <strong>${cs.linkedin?.pct || 0}%</strong> &middot; ${cur} ${fmt(cs.linkedin?.monthly || 0)}/mo</div>
+        </div>
+        <div class="muted" style="font-size:11px;margin-top:6px;">70% Scaling (${cur} ${fmt(ms.scaling_winners_70pct || 0)}) &middot; 30% Testing (${cur} ${fmt(ms.testing_sandbox_30pct || 0)})</div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:11px;text-transform:uppercase;font-weight:700;">Creative Asset Production (${mp.recommended_pct_range || ''})</div>
+        <div style="font-size:18px;font-weight:700;color:#fda4af;margin:4px 0;">${cur} ${fmt(mp.creative_asset_budget_monthly)}/mo</div>
+        <div style="font-size:12px;"><strong>${ap.monthly_assets_needed || 0} assets/mo</strong> (~${cur} ${fmt(ap.target_cost_per_asset || 0)}/asset)</div>
+        <div class="muted" style="font-size:11px;margin-top:4px;">${mx.ugc_reels_9_16 || 0} UGC Reels &middot; ${mx.screen_demos_and_yt || 0} Demos/YT &middot; ${mx.static_proof_and_carousels || 0} Statics/Carousels</div>
+      </div>
+    </div>
+    <div class="muted" style="font-size:11px;margin-top:8px;">${mp.note || ''}</div>
+  ` : "";
   const wClass = st === "unrealistic_risk" ? "danger" : "";
   document.getElementById("roadmapWarnings").innerHTML = (rm.warnings || []).map(w => `<div class="alert ${wClass}">${w}</div>`).join("");
   document.getElementById("roadmapStages").innerHTML = (rm.stages || []).map(stObj => `
@@ -1138,6 +1195,8 @@ async function updateRoadmap() {
   const rm = await api("/api/roadmap", "POST", {
     brand: document.getElementById("rmBrand").value || "New Client",
     niche: document.getElementById("rmNiche").value || "Lead Generation",
+    client_total_ad_budget: document.getElementById("rmClientBudget").value || null,
+    creative_production_pct: document.getElementById("rmCreativePct").value || null,
     start_monthly_budget: document.getElementById("rmStart").value || null,
     target_monthly_budget: document.getElementById("rmTarget").value || null,
     target_monthly_leads: Number(document.getElementById("rmLeads").value || 1000),

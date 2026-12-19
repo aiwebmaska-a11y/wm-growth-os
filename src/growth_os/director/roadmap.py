@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 class ScalePlanRequest(BaseModel):
     brand: str = "Mintokredit"
     niche: str = "Personal Loans"
+    client_total_ad_budget: Optional[float] = Field(default=None, gt=0)  # Budget-first mode: fixed monthly ad spend
+    creative_production_pct: Optional[float] = Field(default=None, gt=0, le=0.50)  # Optional override (separate from ad spend)
     start_monthly_budget: Optional[float] = Field(default=None, gt=0)
     target_monthly_budget: Optional[float] = Field(default=None, gt=0)
     target_monthly_leads: int = Field(default=20000, gt=0)         # 15k-25k leads/mo
@@ -21,25 +23,108 @@ class ScalePlanRequest(BaseModel):
     currency: str = "INR"
 
 
+def _build_media_and_asset_plan(
+    target_monthly_ad_spend: float,
+    creative_production_pct: Optional[float],
+    currency: str,
+) -> dict[str, Any]:
+    """Separate platform ad spend (Meta/YouTube/LinkedIn) from creative asset production budget."""
+    if target_monthly_ad_spend <= 200_000:
+        tier = "Lean Launch (UGC phone shoots + statics)"
+        default_pct = 0.18
+        pct_range = "15%–20%"
+        meta_pct, yt_pct, li_pct = 1.0, 0.0, 0.0
+    elif target_monthly_ad_spend <= 500_000:
+        tier = "Growth Hybrid (UGC creators + screen demos)"
+        default_pct = 0.14
+        pct_range = "12%–15%"
+        meta_pct, yt_pct, li_pct = 0.75, 0.25, 0.0
+    else:
+        tier = "Scale Engine (Batch shoots + motion + creators)"
+        default_pct = 0.10
+        pct_range = "8%–12%"
+        meta_pct, yt_pct, li_pct = 0.60, 0.25, 0.15
+
+    prod_pct = creative_production_pct if creative_production_pct is not None else default_pct
+    creative_budget = round(target_monthly_ad_spend * prod_pct, 0)
+    total_outlay = round(target_monthly_ad_spend + creative_budget, 0)
+
+    testing_spend = round(target_monthly_ad_spend * 0.30, 0)
+    scaling_spend = round(target_monthly_ad_spend * 0.70, 0)
+
+    monthly_assets = max(8, min(36, int(round(target_monthly_ad_spend / 25_000.0))))
+    cost_per_asset = round(creative_budget / max(1, monthly_assets), 0)
+    reels_count = max(4, int(round(monthly_assets * 0.50)))
+    demos_count = max(2, int(round(monthly_assets * 0.25)))
+    statics_count = max(2, monthly_assets - reels_count - demos_count)
+
+    return {
+        "currency": currency,
+        "tier": tier,
+        "recommended_pct_range": pct_range,
+        "creative_production_pct": round(prod_pct * 100, 1),
+        "platform_ad_spend_monthly": round(target_monthly_ad_spend, 0),
+        "creative_asset_budget_monthly": creative_budget,
+        "total_client_outlay_monthly": total_outlay,
+        "media_split": {
+            "testing_sandbox_30pct": testing_spend,
+            "scaling_winners_70pct": scaling_spend,
+        },
+        "channel_split": {
+            "meta_ig_fb": {"pct": int(meta_pct * 100), "monthly": round(target_monthly_ad_spend * meta_pct, 0)},
+            "youtube_google_demand_gen": {"pct": int(yt_pct * 100), "monthly": round(target_monthly_ad_spend * yt_pct, 0)},
+            "linkedin": {"pct": int(li_pct * 100), "monthly": round(target_monthly_ad_spend * li_pct, 0)},
+        },
+        "asset_plan": {
+            "monthly_assets_needed": monthly_assets,
+            "target_cost_per_asset": cost_per_asset,
+            "mix": {
+                "ugc_reels_9_16": reels_count,
+                "screen_demos_and_yt": demos_count,
+                "static_proof_and_carousels": statics_count,
+            },
+        },
+        "note": (
+            "Keep Creative Asset Production separate from the 30% Testing ad spend: "
+            "all 100% of Platform Ad Spend (70% Scaling + 30% Testing) goes directly to Meta/Google/LinkedIn, "
+            "while Asset Production pays for shoots, UGC creators, editing, and design. GST & agency retainer are extra."
+        ),
+    }
+
+
 def build_scale_roadmap(req: ScalePlanRequest) -> dict[str, Any]:
-    """Compute realistic unit economics, disbursal targets & a 4-stage IG -> YT -> LinkedIn roadmap."""
+    """Compute realistic unit economics, media/asset budget split & a 4-stage IG -> YT -> LinkedIn roadmap."""
+    # Budget-first mode: client gives a fixed ad spend cap -> compute realistic leads & disbursals
+    if req.client_total_ad_budget is not None and req.target_monthly_disbursals is None:
+        planning_mode = "budget_first"
+        target_monthly = round(req.client_total_ad_budget, 2)
+        required_blended_cpl = round(req.target_cpl, 2) if req.target_cpl is not None else 45.0
+        effective_leads = max(1, int(math.floor(target_monthly / max(1.0, required_blended_cpl))))
+        expected_q_leads_tmp = int(round(effective_leads * req.expected_qualified_rate))
+        expected_disbursals = int(round(expected_q_leads_tmp * req.expected_disbursal_rate))
     # If client gives final Disbursal / Sales target, back-calculate required leads
-    if req.target_monthly_disbursals is not None:
+    elif req.target_monthly_disbursals is not None:
+        planning_mode = "disbursal_first"
         lead_to_disbursal = round(req.expected_qualified_rate * req.expected_disbursal_rate, 6)
         effective_leads = int(math.ceil(req.target_monthly_disbursals / max(0.0001, lead_to_disbursal)))
         expected_disbursals = req.target_monthly_disbursals
+        if req.target_cpl is not None:
+            target_monthly = req.target_monthly_budget or round(effective_leads * req.target_cpl, 2)
+            required_blended_cpl = round(req.target_cpl, 2)
+        else:
+            target_monthly = req.target_monthly_budget or 900000.0
+            required_blended_cpl = round(target_monthly / effective_leads, 2)
     else:
+        planning_mode = "goal_first"
         effective_leads = req.target_monthly_leads
         expected_q_leads_tmp = int(round(effective_leads * req.expected_qualified_rate))
         expected_disbursals = int(round(expected_q_leads_tmp * req.expected_disbursal_rate))
-
-    # Allow Target-CPL-first planning when the user doesn't know budgets upfront
-    if req.target_cpl is not None:
-        target_monthly = req.target_monthly_budget or round(effective_leads * req.target_cpl, 2)
-        required_blended_cpl = round(req.target_cpl, 2)
-    else:
-        target_monthly = req.target_monthly_budget or 900000.0
-        required_blended_cpl = round(target_monthly / effective_leads, 2)
+        if req.target_cpl is not None:
+            target_monthly = req.target_monthly_budget or round(effective_leads * req.target_cpl, 2)
+            required_blended_cpl = round(req.target_cpl, 2)
+        else:
+            target_monthly = req.target_monthly_budget or 900000.0
+            required_blended_cpl = round(target_monthly / effective_leads, 2)
 
     if req.start_monthly_budget is not None:
         start_monthly = req.start_monthly_budget
@@ -168,10 +253,13 @@ def build_scale_roadmap(req: ScalePlanRequest) -> dict[str, Any]:
         "5-Minute Speed-to-Lead & Payday Cycles: Trigger WhatsApp/IVR auto-responder within 5 minutes of submission, and evaluate performance on 3d+7d rolling windows across India's 1st–10th salary cycle.",
     ]
 
+    media_plan = _build_media_and_asset_plan(target_monthly, req.creative_production_pct, req.currency)
+
     return {
         "brand": req.brand,
         "niche": req.niche,
         "currency": req.currency,
+        "planning_mode": planning_mode,
         "realism_status": realism_status,
         "unit_economics": {
             "start_monthly_budget": start_monthly,
@@ -186,6 +274,7 @@ def build_scale_roadmap(req: ScalePlanRequest) -> dict[str, Any]:
             "expected_disbursals": expected_disbursals,
             "expected_cost_per_disbursal": cost_per_disbursal,
         },
+        "media_plan": media_plan,
         "warnings": warnings,
         "stages": stages,
         "simple_campaign_playbooks": simple_campaign_playbooks,
