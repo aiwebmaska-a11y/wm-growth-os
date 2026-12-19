@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>WM Growth OS — Step-by-Step Campaign Director</title>
   <link id="faviconLink" rel="icon" href="" />
   <style>
@@ -24,6 +24,7 @@
       --brand-grad: linear-gradient(135deg, #7c3aed 0%, #e11d48 100%);
     }
     * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; scroll-padding-block-start: 96px; }
     body {
       margin: 0;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -42,7 +43,8 @@
       background: rgba(18, 13, 31, 0.92);
       position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px);
     }
-    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+    .brand > div { min-width: 0; }
     .logo-mark {
       width: 38px; height: 38px; border-radius: 10px;
       background: var(--brand-grad);
@@ -168,19 +170,21 @@
     }
     .sub-box-title {
       font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-      color: #c4b5fd; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+      color: #c4b5fd; margin-bottom: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
     }
 
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 5px; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .field label { font-size: 12px; font-weight: 600; color: #e9d5ff; }
     .field small { font-size: 11px; color: var(--muted); }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 12px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+    .card, .panel, .kpi, .sub-box, .step-tab .meta { min-width: 0; overflow-wrap: break-word; }
     .card {
       background: var(--panel-2); border: 1px solid var(--border);
       border-radius: 11px; padding: 14px;
@@ -201,6 +205,86 @@
     .hidden { display: none; }
     ul { margin: 6px 0; padding-left: 18px; }
     li { margin-bottom: 4px; font-size: 13px; }
+
+    /* Tablet & Mobile Responsive Adaptations */
+    @media (max-width: 900px) {
+      header { padding: 12px 16px; position: static; }
+      main { padding: 16px 16px 56px; }
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding: 12px max(14px, env(safe-area-inset-left)) 12px max(14px, env(safe-area-inset-right));
+        gap: 10px;
+      }
+      .brand { width: 100%; justify-content: flex-start; gap: 10px; }
+      .brand h1 { font-size: 16px; }
+      .logo-mark { width: 36px; height: 36px; }
+      .toolbar {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        gap: 6px;
+      }
+      .toolbar button, .toolbar a { flex-shrink: 0; }
+      .toolbar button { padding: 8px 11px; font-size: 12px; min-height: 38px; white-space: nowrap; }
+
+      main {
+        padding: 12px max(12px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      }
+
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+      .kpi { padding: 11px 12px; border-radius: 12px; }
+      .kpi .val { font-size: 18px; }
+      .kpi .sub { font-size: 11px; }
+      .kpis .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+      .nav-shell { padding: 10px; gap: 8px; margin-bottom: 14px; }
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .step-tab { padding: 9px 10px; gap: 8px; min-height: 52px; align-items: flex-start; }
+      .step-tab .num { width: 22px; height: 22px; font-size: 11px; margin-top: 1px; }
+      .step-tab .meta strong { font-size: 12px; }
+      .step-tab .meta span { font-size: 10px; line-height: 1.2; }
+
+      .tools-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-top: 8px;
+        padding-bottom: 2px;
+        gap: 6px;
+      }
+      .tools-nav .nav-label { flex-shrink: 0; font-size: 10px; }
+      .tool-tab { flex-shrink: 0; white-space: nowrap; min-height: 34px; padding: 6px 10px; font-size: 11px; }
+
+      .panel { padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+      .panel h2 { font-size: 15px; margin-bottom: 10px; }
+      .sub-box { padding: 12px; border-radius: 10px; }
+      .sub-box-title { font-size: 11px; }
+
+      .form-grid, .card-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      input, select, textarea { font-size: 16px; padding: 10px 12px; min-height: 44px; }
+      textarea { min-height: 100px; }
+      .btn-row { gap: 8px; }
+      .btn-row > button { flex: 1 1 100%; min-height: 44px; }
+      .panel > button, .sub-box > button { width: 100%; min-height: 44px; }
+      table { min-width: 560px; font-size: 12px; }
+      th, td { padding: 8px 6px; }
+      .toast {
+        left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+        text-align: center;
+      }
+      pre { font-size: 11px; padding: 10px; }
+    }
+    @media (max-width: 380px) {
+      .step-tab .meta span { display: none; }
+      .step-tab { align-items: center; min-height: 44px; }
+    }
   </style>
 </head>
 <body>
@@ -727,10 +811,12 @@
         </div>
         <button class="primary sm" onclick="runAttributionAudit()" style="margin-bottom:12px;">Check Inflation &amp; MER</button>
         <div id="auditCheckOut" style="margin-bottom:12px;"></div>
+        <div class="table-wrap">
         <table>
           <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Details</th></tr></thead>
           <tbody id="auditBody"></tbody>
         </table>
+        </div>
       </div>
     </div>
   </section>
