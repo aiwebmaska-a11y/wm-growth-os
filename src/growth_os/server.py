@@ -40,6 +40,7 @@ from growth_os.director.reports import (
     get_weekly_cadence,
 )
 from growth_os.director.roadmap import ScalePlanRequest, build_scale_roadmap
+from growth_os.director.voice import answer_voice_query
 from growth_os.engine.diagnostics import (
     compute_meta_attribution_inflation,
     reconcile_mer_ncac,
@@ -328,6 +329,12 @@ class GrowthOSHandler(BaseHTTPRequestHandler):
                     AuditLogEntry(actor="human", event_type="brand_logo_updated", details={"file": dest.name})
                 )
                 self._send_json(200, {"logo_url": f"/static/{dest.name}"})
+                return
+
+            if path == "/api/voice/ask":
+                body = self._read_json()
+                res = answer_voice_query(self.store, self.config, str(body.get("text") or ""))
+                self._send_json(200, res)
                 return
 
             if path == "/api/roadmap":

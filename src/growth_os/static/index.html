@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>WM Growth OS — Step-by-Step Campaign Director</title>
   <link id="faviconLink" rel="icon" href="" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Growth OS" />
+  <link rel="apple-touch-icon" href="/static/brand-logo.jpg" />
   <style>
     :root {
       --bg: #0c0914;
@@ -285,6 +290,40 @@
       .step-tab .meta span { display: none; }
       .step-tab { align-items: center; min-height: 44px; }
     }
+
+    /* Floating Voice Co-Pilot */
+    .voice-fab {
+      position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 60; width: 58px; height: 58px; border-radius: 999px; border: none; padding: 0;
+      background: var(--brand-grad); color: #fff; font-size: 22px;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 26px rgba(225, 29, 72, 0.45), 0 0 0 3px rgba(139, 92, 246, 0.28);
+      cursor: pointer;
+    }
+    .voice-fab.listening { animation: voicePulse 1.2s infinite; }
+    @keyframes voicePulse {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65); }
+      70% { box-shadow: 0 0 0 18px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    .voice-drawer {
+      position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom));
+      z-index: 60; width: min(370px, calc(100vw - 28px));
+      background: #141022; border: 1px solid var(--border-strong); border-radius: 16px;
+      padding: 14px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    }
+    .voice-drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .voice-reply {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px; color: var(--text); margin-bottom: 10px; min-height: 54px;
+    }
+    .voice-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .voice-chip {
+      padding: 5px 9px; font-size: 11px; border-radius: 999px;
+      background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(139, 92, 246, 0.4); color: #ddd6fe;
+    }
+    .voice-input-row { display: flex; gap: 6px; align-items: center; }
+    .voice-input-row input { flex: 1; min-width: 0; }
   </style>
 </head>
 <body>
@@ -832,6 +871,27 @@
 </main>
 
 <div id="toast" class="toast hidden"></div>
+
+<button id="voiceFab" class="voice-fab" type="button" onclick="toggleVoiceDrawer()" title="Open Voice Co-Pilot" aria-label="Voice Co-Pilot">🎙️</button>
+<div id="voiceDrawer" class="voice-drawer hidden" role="dialog" aria-label="WM Growth OS Voice Co-Pilot">
+  <div class="voice-drawer-head">
+    <strong style="font-size:14px;">Voice Co-Pilot</strong>
+    <span id="voiceStatusPill" class="pill purple" style="font-size:10px;padding:2px 8px;">Ready</span>
+    <button type="button" class="sm" onclick="toggleVoiceDrawer()">Close</button>
+  </div>
+  <div id="voiceReply" class="voice-reply">Tap <strong>Speak</strong> and ask: <em>"What should I do today?"</em> or <em>"Plan a 3 lakh budget at 45 CPL"</em>.</div>
+  <div class="voice-chips">
+    <button type="button" class="voice-chip" onclick="sendVoiceText('What should I do today?')">Today's actions</button>
+    <button type="button" class="voice-chip" onclick="sendVoiceText('What is our health score and CPL?')">Health &amp; CPL</button>
+    <button type="button" class="voice-chip" onclick="sendVoiceText('Plan a 3 lakh budget at 45 CPL')">Plan ₹3L budget</button>
+    <button type="button" class="voice-chip" onclick="sendVoiceText('How much should we spend on creative assets?')">Asset budget</button>
+  </div>
+  <div class="voice-input-row">
+    <input id="voiceTextInput" placeholder="Speak or type a command..." onkeydown="if(event.key==='Enter')sendVoiceInput()" />
+    <button type="button" id="voiceMicBtn" class="primary sm" onclick="startVoiceListen()" style="min-height:40px;white-space:nowrap;">Speak</button>
+    <button type="button" class="sm" onclick="sendVoiceInput()" style="min-height:40px;">Ask</button>
+  </div>
+</div>
 
 <script>
 let STATE = null;
@@ -1421,6 +1481,93 @@ function applyBrandLogo(logoUrl) {
 }
 
 refresh();
+
+let VOICE_REC = null;
+function toggleVoiceDrawer() {
+  document.getElementById("voiceDrawer").classList.toggle("hidden");
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.02;
+    u.lang = "en-IN";
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+async function sendVoiceText(text) {
+  const clean = String(text || "").trim();
+  if (!clean) return;
+  const pill = document.getElementById("voiceStatusPill");
+  const out = document.getElementById("voiceReply");
+  pill.textContent = "Thinking...";
+  pill.className = "pill amber";
+  const res = await api("/api/voice/ask", "POST", { text: clean });
+  out.textContent = res.reply || "Done.";
+  pill.textContent = res.mode === "gemini" ? "Gemini Live" : "Ready";
+  pill.className = "pill green";
+  if (res.action && res.action.type === "roadmap_updated") {
+    STATE.roadmap = res.action.roadmap;
+    render();
+    showTab("roadmap");
+  } else if (res.action && res.action.type === "open_tab" && res.action.tab) {
+    showTab(res.action.tab);
+  }
+  speakText(res.reply);
+}
+
+function sendVoiceInput() {
+  const inp = document.getElementById("voiceTextInput");
+  const txt = inp.value;
+  inp.value = "";
+  sendVoiceText(txt);
+}
+
+function startVoiceListen() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const pill = document.getElementById("voiceStatusPill");
+  const fab = document.getElementById("voiceFab");
+  const micBtn = document.getElementById("voiceMicBtn");
+  if (!SpeechRec) {
+    document.getElementById("voiceReply").textContent = "Your browser does not support built-in speech input — type your command below (works on Chrome / Safari mobile).";
+    pill.textContent = "Type Mode";
+    return;
+  }
+  if (VOICE_REC) {
+    try { VOICE_REC.stop(); } catch (e) {}
+    VOICE_REC = null;
+    fab.classList.remove("listening");
+    micBtn.textContent = "Speak";
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = "en-IN";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  VOICE_REC = rec;
+  pill.textContent = "Listening...";
+  pill.className = "pill red";
+  fab.classList.add("listening");
+  micBtn.textContent = "Stop";
+  rec.onresult = (ev) => {
+    const transcript = ev.results?.[0]?.[0]?.transcript || "";
+    document.getElementById("voiceTextInput").value = transcript;
+    sendVoiceText(transcript);
+  };
+  rec.onerror = () => {
+    pill.textContent = "Mic Error";
+    pill.className = "pill amber";
+  };
+  rec.onend = () => {
+    VOICE_REC = null;
+    fab.classList.remove("listening");
+    micBtn.textContent = "Speak";
+  };
+  rec.start();
+}
 </script>
 </body>
 </html>
